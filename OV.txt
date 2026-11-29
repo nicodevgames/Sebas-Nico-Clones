@@ -1,0 +1,26 @@
+11:function leerCfgDisco() {
+16:const ENV = {
+23:const CFG = Object.assign({
+28:}, leerCfgDisco(), ENV);
+32:  const actual = leerCfgDisco();
+33:  const nueva = Object.assign(actual, partial);
+const ENV = {
+  url: process.env.ABYSS_URL || '',
+  secret: process.env.ABYSS_PROVIDER_SECRET || '',
+  providerId: process.env.ABYSS_PROVIDER_ID || 'pragmatic-play',
+  defaultCurrency: process.env.ABYSS_CURRENCY || 'USD'
+};
+
+const CFG = Object.assign({
+  url: '',
+  secret: '',
+  providerId: 'pragmatic-play',
+  defaultCurrency: 'USD'
+}, leerCfgDisco(), ENV);
+
+/* Guardar configuracion persistente (tambien via API /api/abyss/configurar) */
+function configurar(partial) {
+  const actual = leerCfgDisco();
+  const nueva = Object.assign(actual, partial);
+  fs.mkdirSync(path.dirname(ARCHIVO_CFG), { recursive: true });
+  fs.writeFileSync(ARCHIVO_CFG, JSON.stringify(nueva, null, 2));

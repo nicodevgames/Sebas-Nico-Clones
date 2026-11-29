@@ -1,0 +1,4 @@
+init=200
+nombre: vs15diamond
+lineas: 20 | filas: 3 | reels: 5
+simbolos muestra: [{'id': 15, 'glifo': '🦈'}, {'id': 16, 'glifo': '🍋'}]

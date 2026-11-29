@@ -6,6 +6,7 @@
  * Montos: string entero en unidades minimas (2 decimales => x100). */
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const ARCHIVO_CFG = path.join(__dirname, '..', 'data', 'abyss.json');
 function leerCfgDisco() {
@@ -13,12 +14,13 @@ function leerCfgDisco() {
   catch (e) { return {}; }
 }
 
-const ENV = {
-  url: process.env.ABYSS_URL || '',
-  secret: process.env.ABYSS_PROVIDER_SECRET || '',
-  providerId: process.env.ABYSS_PROVIDER_ID || 'pragmatic-play',
-  defaultCurrency: process.env.ABYSS_CURRENCY || 'USD'
-};
+const ENV = {};
+// Solo considera variables de entorno si realmente están seteadas,
+// para no pisar la config persistida del disco con strings vacios.
+if (process.env.ABYSS_URL) ENV.url = process.env.ABYSS_URL;
+if (process.env.ABYSS_PROVIDER_SECRET) ENV.secret = process.env.ABYSS_PROVIDER_SECRET;
+if (process.env.ABYSS_PROVIDER_ID) ENV.providerId = process.env.ABYSS_PROVIDER_ID;
+if (process.env.ABYSS_CURRENCY) ENV.defaultCurrency = process.env.ABYSS_CURRENCY;
 
 const CFG = Object.assign({
   url: '',

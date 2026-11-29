@@ -1,0 +1,4 @@
+BRIDGE-OK
+{"activo":true,"url":"https://api.infinite-abyss.com/hub/v1","providerId":"pragmatic-play"}
+spin=502
+{"error":"crypto.createHmac is not a function"}
