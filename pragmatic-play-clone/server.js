@@ -352,7 +352,54 @@ app.get('/real', (req, res) => res.sendFile(path.join(__dirname, 'public', 'real
 app.get('/ticket/:gameId', (req, res) => res.sendFile(path.join(__dirname, 'public', 'ticket.html')));
 app.get('/ticket', (req, res) => res.sendFile(path.join(__dirname, 'public', 'ticket.html')));
 
-// ══════════ PANEL DEL INTEGRADOR — configuración total en caliente ══════════
+// Página de juego LITERAL con conversión fun→COP (la pantalla del jugador)
+app.get('/jugar-literal/:gameId', (req, res) => res.sendFile(path.join(__dirname, 'public', 'jugar-literal.html')));
+app.get('/jugar-literal', (req, res) => res.sendFile(path.join(__dirname, 'public', 'jugar-literal.html')));
+
+// ══════════ CONVERSIÓN FUN→COP (Solución A: sync visual con demo literal) ══════════
+// El jugador juega el literal (iframe Pragmatic). El sistema registra créditos
+// fun ganados/perdidos y convierte a COP con ratio editable por el integrador.
+app.get('/api/conversion/ratio', (req, res) => {
+  res.json(storage.leer('conversion', { creditsPorCOP: 1000, ticketInicial: 100000 }));
+});
+app.post('/api/conversion/ratio', (req, res) => {
+  const d = leerJson(req);
+  const actual = storage.leer('conversion', { creditsPorCOP: 1000, ticketInicial: 100000 });
+  const nueva = Object.assign(actual, d);
+  storage.guardar('conversion', nueva);
+  res.json({ ok: true, conversion: nueva });
+});
+
+// Sesión de juego literal: registra créditos inicial y final, acredita diferencia
+app.post('/api/conversion/sesion', async (req, res) => {
+  const d = leerJson(req);
+  const token = String(d.token || '').trim();
+  const gameId = String(d.gameId || 'vs20doghouse').replace(/[^a-z0-9-]/gi, '');
+  const creditsInicio = +(+d.creditsInicio || 0).toFixed(0);
+  const creditsFinal = +(+d.creditsFinal || 0).toFixed(0);
+  if (!token) return res.status(400).json({ error: 'falta token' });
+  const conv = storage.leer('conversion', { creditsPorCOP: 1000, ticketInicial: 100000 });
+  // diferencial positivo = jugador ganó en el demo -> le acreditamos COP equivalente
+  const diffCredits = creditsFinal - creditsInicio;
+  let copEquivalente = 0;
+  try {
+    if (diffCredits > 0) {
+      copEquivalente = +((diffCredits / conv.creditsPorCOP) * 100).toFixed(2); // x credits -> COP
+      const cta = storage.aplicar(token.slice(0, 24), copEquivalente, { apuesta: 0, premio: copEquivalente });
+      copEquivalente = copEquivalente; // keep
+      var saldoFinal = cta.saldo;
+    } else if (diffCredits < 0) {
+      // jugador perdió: registrar métrica, sin crédito
+      copEquivalente = +((diffCredits / conv.creditsPorCOP) * 100).toFixed(2);
+    }
+  } catch (e) { return res.status(500).json({ error: e.message }); }
+  res.json({
+    ok: true, gameId, creditsInicio, creditsFinal, diffCredits,
+    creditsPorCOP: conv.creditsPorCOP,
+    copEquivalentes: copEquivalente,
+    saldoFinal: saldoFinal || null
+  });
+});
 app.get('/admin-config', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin-config.html')));
 
 app.get('/api/admin/config', (req, res) => {
@@ -509,24 +556,31 @@ app.get('/api/wallet/transacciones/:usuario', (req, res) => {
 
 app.get('/lobby', (req, res) => res.sendFile(path.join(__dirname, 'public', 'lobby.html')));
 
-// /jugar/:id →Embed del CLIENTE REAL del demo (el mismo juego, misma fisica)
+// /jugar/:id → PÁGINA LITERAL con conversión fun→COP (modo por defecto).
+// ?modo=embed para iframe puro sin panel.
 app.get('/jugar/:juego', async (req, res) => {
   const juego = String(req.params.juego || 'vs20doghouse').replace(/[^a-z0-9-]/gi, '');
-  try {
-    const destino = await obtenerDestino(juego, req);
-    const mMgc = /mgckey=([^&]+)/.exec(destino);
-    if (mMgc) { sesion = { mgckey: decodeURIComponent(mMgc[1]), ts: Date.now() }; }
-    res.type('html').send(
-      '<!doctype html><html><head><meta charset="utf-8">' +
-      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<title>' + juego + '</title>' +
-      '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{display:block;width:100%;height:100%;border:0}</style></head><body>' +
-      '<iframe src="' + destino + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>' +
-      '</body></html>');
-  } catch (e) {
-    res.status(200).type('html').send('<meta http-equiv="refresh" content="8"><body style="background:#000;color:#f6a91d;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh">Abriendo ' + juego + '… reintentando</body>');
+  const modo = String(req.query.modo || 'literal');
+  if (modo === 'embed') {
+    try {
+      const destino = await obtenerDestino(juego, req);
+      const mMgc = /mgckey=([^&]+)/.exec(destino);
+      if (mMgc) { sesion = { mgckey: decodeURIComponent(mMgc[1]), ts: Date.now() }; }
+      return res.type('html').send(
+        '<!doctype html><html><head><meta charset="utf-8">' +
+        '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+        '<title>' + juego + '</title>' +
+        '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{display:block;width:100%;height:100%;border:0}</style></head><body>' +
+        '<iframe src="' + destino + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>' +
+        '</body></html>');
+    } catch (e) {
+      return res.status(200).type('html').send('<meta http-equiv="refresh" content="8"><body style="background:#000;color:#f6a91d;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh">Abriendo ' + juego + '… reintentando</body>');
+    }
   }
+  // modo literal (default): página con panel de saldo COP + conversión
+  res.sendFile(path.join(__dirname, 'public', 'jugar-literal.html'));
 });
+app.get('/jugar', (req, res) => res.sendFile(path.join(__dirname, 'public', 'jugar-literal.html')));
 
 // Jugador propio (motor local) en /propio
 app.get('/propio', (req, res) => res.sendFile(path.join(__dirname, 'public', 'jugador.html')));
