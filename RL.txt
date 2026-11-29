@@ -1,2 +1,1 @@
-aun vivo
-raiz=200
+lit=000

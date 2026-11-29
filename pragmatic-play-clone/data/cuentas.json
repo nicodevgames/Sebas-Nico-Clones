@@ -14,5 +14,13 @@
     "rondas": 0,
     "apostado": 0,
     "ganado": 0
+  },
+  "tickets_vs5drhs": {
+    "saldo": 100000,
+    "apuesta": 0,
+    "creado": "2026-11-29T02:38:15.120Z",
+    "rondas": 1,
+    "apostado": 2000,
+    "ganado": 0
   }
 }
