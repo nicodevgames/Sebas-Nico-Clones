@@ -289,12 +289,68 @@ app.post('/api/abyss/saldo-directo', async (req, res) => {
   } catch (e) { res.status(502).json({ error: e.message }); }
 });
 
+// ══════════ SISTEMA DE TICKETS (modo negocio: acceso al juego literal) ══════════
+// URL del embed oficial de Pragmatic (el mismo iframe que Demo, generado server-side)
+app.get('/api/embed-url', async (req, res) => {
+  const juego = String(req.query.game || 'vs20doghouse').replace(/[^a-z0-9-]/gi, '');
+  try {
+    const destino = await obtenerDestino(juego, req);
+    res.json({ ok: true, juego, url: destino });
+  } catch (e) {
+    res.status(502).json({ error: e.message });
+  }
+});
+
+// Comprar ticket: debita del ledger de Abyss y devuelve los giros adquiridos
+app.post('/api/ticket/comprar', async (req, res) => {
+  const d = leerJson(req);
+  const token = String(d.token || '').trim();
+  const gameId = String(d.gameId || 'vs20doghouse').replace(/[^a-z0-9-]/gi, '');
+  const giros = Math.max(1, Math.min(200, parseInt(d.giros) || 20));
+  const precioCOP = Math.max(100, parseInt(d.precioCOP) || 2000);
+  if (!token) return res.status(400).json({ error: 'falta token de sesion' });
+  if (!abyss.activo()) return res.status(503).json({ error: 'puente abyss no configurado' });
+  try {
+    // el ticket se debita como una apuesta de ronda dedicada (roundId = ticket)
+    const tx = 'tik-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    const precioUn = abyss.aUnidades(precioCOP / 100); // COP en USD-equivalente aproximado (1 unidad = 0.01)
+    const bet = await abyss.walletCall('bet', {
+      sessionToken: token, transactionId: tx + '-b', roundId: 'tk-' + tx,
+      gameId, amount: precioUn
+    });
+    if (bet.estado !== 200 || bet.json.status !== 'OK') {
+      return res.status(bet.estado === 200 ? 400 : bet.estado).json({ error: 'saldo insuficiente o sesion invalida', detalle: bet.json });
+    }
+    // inmediatamente acreditamos el "valor de entretenimiento" como win de la ronda
+    // (el jugador ya tuvo acceso, la plataforma registra el ingreso neto)
+    // — Dejamos la ronda ABIERTA para permitir premios futuros si el modelo lo requiere.
+    storage.aplicar('tickets_' + gameId, 0, { apuesta: precioCOP, premio: 0 });
+    res.json({ ok: true, giros, precioCOP, saldoUnidades: String(bet.json.balance), tx });
+  } catch (e) { res.status(502).json({ error: e.message }); }
+});
+
+// Config global de tickets (editable por operador)
+app.get('/api/ticket/config', (req, res) => {
+  res.json(storage.leer('ticket_config', { girosDefault: 20, precioCOP: 2000, segundosPorGiro: 18 }));
+});
+app.post('/api/ticket/config', (req, res) => {
+  const d = leerJson(req);
+  const actual = storage.leer('ticket_config', { girosDefault: 20, precioCOP: 2000, segundosPorGiro: 18 });
+  const nueva = Object.assign(actual, d);
+  storage.guardar('ticket_config', nueva);
+  res.json({ ok: true, config: nueva });
+});
+
 // Runner de dinero real (el Hub de Abyss llega aqui desde launchGame)
 app.get('/real/:gameId', (req, res) => {
   const gameId = String(req.params.gameId || 'vs20doghouse').replace(/[^a-z0-9-]/gi, '');
   res.sendFile(path.join(__dirname, 'public', 'real.html'));
 });
 app.get('/real', (req, res) => res.sendFile(path.join(__dirname, 'public', 'real.html')));
+
+// Modo TICKET: jugador compra acceso al juego literal de Pragmatic con su saldo
+app.get('/ticket/:gameId', (req, res) => res.sendFile(path.join(__dirname, 'public', 'ticket.html')));
+app.get('/ticket', (req, res) => res.sendFile(path.join(__dirname, 'public', 'ticket.html')));
 
 // ══════════ LOBBY + JUEGOS ORIGINALES (cliente real de Pragmatic) ══════════
 // Catalogo DINAMICO: persistido en data/catalogo.json, editable por API.

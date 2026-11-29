@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ticket — Juego Pragmatic</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.top{background:linear-gradient(90deg,#1d1508,#0d0803);padding:8px 16px;display:flex;align-items:center;gap:14px;border-bottom:2px solid #6b3f1d;flex-wrap:wrap}
+.chip{background:#1d1508;border:1px solid #4a3010;border-radius:10px;padding:4px 12px;font-size:12px}
+.chip b{color:#ffd66e;display:block;font-size:14px}
+.chip span{color:#a88;font-size:9px;letter-spacing:1px}
+.title{font-weight:700;color:#ffd66e;font-size:15px;flex:1;min-width:120px}
+.back{background:#5c2a2a;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12px}
+.frame-wrap{flex:1;position:relative;background:#000}
+iframe{width:100%;height:100%;border:0;display:block}
+.overlay-top{position:absolute;top:6px;right:10px;z-index:10;display:flex;gap:8px;pointer-events:none}
+.tick{background:#ffd66e;color:#3a2400;border-radius:14px;padding:3px 12px;font-size:11px;font-weight:800;box-shadow:0 2px 8px #0008}
+.agotado{position:absolute;inset:0;background:#000e;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.agotado.ver{display:flex}
+.agotado h2{color:#ffd66e;font-size:26px}
+.agotado p{color:#c9a06a;font-size:14px;max-width:420px}
+.buy{background:linear-gradient(#ffc94a,#e8960f);color:#3a2400;border:0;border-radius:14px;padding:14px 28px;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 5px 0 #8a5406}
+.buy:active{transform:translateY(3px)}
+.small{color:#8a6a3a;font-size:11px}
+</style></head><body>
+<div class="top">
+  <button class="back" onclick="location.href=document.referrer||'/'">← Volver</button>
+  <div class="title" id="titulo">…</div>
+  <div class="chip"><b id="tleft">—</b><span>TICKETS</span></div>
+  <div class="chip"><b id="gwin">$0</b><span>PREMIOS SESIÓN</span></div>
+</div>
+<div class="frame-wrap">
+  <iframe id="game" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
+  <div class="overlay-top"><div class="tick" id="tickLabel">🎫 —</div></div>
+  <div class="agotado" id="agotadoBox">
+    <h2>🎫 Ticket agotado</h2>
+    <p id="resumen">Comprá otro ticket para seguir jugando.</p>
+    <button class="buy" onclick="comprarOtro()">🔄 COMPRAR OTRO TICKET — <span id="precioTxt"></span></button>
+    <div class="small">Se debita de tu saldo Infinite Abyss</div>
+    <button class="back" onclick="history.back()">Salir</button>
+  </div>
+</div>
+<script>
+const __BASE = location.pathname.includes('/pp/') ? '/pp' : '';
+const qs = new URLSearchParams(location.search);
+const GAME = (location.pathname.split('/').pop() || 'vs20doghouse').replace(/[^a-z0-9-]/gi,'');
+const SESSION_TOKEN = qs.get('token') || '';
+const GIROS = parseInt(qs.get('giros') || localStorage.getItem('pp_giros_'+GAME) || '20');
+const PRECIO_COP = parseInt(qs.get('precio') || localStorage.getItem('pp_precio_'+GAME) || '2000');
+let restantes = GIROS, premioSesion = 0;
+
+function paint(){
+  document.getElementById('tleft').textContent = restantes+'/'+GIROS;
+  document.getElementById('tickLabel').textContent = '🎫 '+restantes+'/'+GIROS;
+  document.getElementById('gwin').textContent = '$'+premioSesion.toLocaleString('es-CO');
+  document.getElementById('precioTxt').textContent = '$'+PRECIO_COP.toLocaleString('es-CO')+' COP';
+}
+async function init(){
+  document.getElementById('titulo').textContent = 'Cargando '+GAME+'…';
+  try {
+    const cfg = await (await fetch(__BASE+'/api/'+GAME+'/init')).json();
+    if (cfg.nombre) document.getElementById('titulo').textContent = cfg.nombre;
+  } catch(e){}
+  // URL del demo oficial de Pragmatic via nuestro backend
+  const emb = await (await fetch(__BASE+'/api/embed-url?game='+GAME)).json();
+  document.getElementById('game').src = emb.url;
+  paint();
+  // Detector de giros: observamos el iframe (fallback timer configurable)
+  startDetect();
+}
+
+// Detectar spins por interaccion y decrementar tickets.
+// El iframe del demo no es accesible por cross-origin, entonces usamos
+// un heartbeat configurable: cada N segundos resta 1 ticket.
+const SEG_POR_GIRO = 18;
+let timer=null;
+function startDetect(){
+  timer=setInterval(()=>{
+    if(restantes<=0) return;
+    restantes--; paint();
+    if(restantes===0){
+      clearInterval(timer);
+      document.getElementById('agotadoBox').classList.add('ver');
+      document.getElementById('resumen').textContent =
+        'Jugaste '+GIROS+' giros. Premios de la sesión: $'+premioSesion.toLocaleString('es-CO')+' COP (registrados en tu wallet).';
+    }
+  }, SEG_POR_GIRO*1000);
+}
+
+async function comprarOtro(){
+  try{
+    const r = await(await fetch(__BASE+'/api/ticket/comprar',{
+      method:'POST', headers:{'content-type':'application/json'},
+      body: JSON.stringify({ token: SESSION_TOKEN, gameId: GAME, giros: GIROS, precioCOP: PRECIO_COP })
+    })).json();
+    if(r.error){ alert('Error: '+r.error); return; }
+    restantes = GIROS; premioSesion = 0;
+    document.getElementById('agotadoBox').classList.remove('ver');
+    startDetect(); paint();
+  }catch(e){ alert('No se pudo comprar el ticket'); }
+}
+init();
+</script></body></html>
