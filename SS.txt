@@ -1,2 +1,0 @@
-{"ok":true,"activo":true,"url":"https://api.infinite-abyss.com/hub/v1","providerId":"pragmatic-play"}spin=404
-{"error":"bet rechazado","detalle":{"status":"ERROR","error":{"code":"UNKNOWN_SESSION","message":"Sesión desconocida"}}}

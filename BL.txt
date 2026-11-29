@@ -1,9 +1,0 @@
-'use strict';
-/* PUENTE CON INFINITE ABYSS — protocolo seamless v1.
- * Saliente: {ABYSS_URL}/hub/v1/wallet/<action> con cabeceras
- *   X-Provider-Id: pp-slots
- *   X-Signature: hex(HMAC-SHA256(SECRET, rawBody))
- * Montos: string entero en unidades minimas (2 decimales => x100). */
-const fs = require('fs');
-const path = require('path');
-51:  return crypto.createHmac('sha256', CFG.secret).update(rawBody).digest('hex');

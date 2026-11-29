@@ -1,3 +1,0 @@
-OK
-spin=401
-{"error":"bet rechazado","detalle":{"status":"ERROR","error":{"code":"INVALID_SIGNATURE","message":"Firma inválida"}}}
