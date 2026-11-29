@@ -356,6 +356,10 @@ app.get('/ticket', (req, res) => res.sendFile(path.join(__dirname, 'public', 'ti
 app.get('/jugar-literal/:gameId', (req, res) => res.sendFile(path.join(__dirname, 'public', 'jugar-literal.html')));
 app.get('/jugar-literal', (req, res) => res.sendFile(path.join(__dirname, 'public', 'jugar-literal.html')));
 
+// SLOT MACHINE propia con apuesta directa (estilo casino real, COP del ledger)
+app.get('/slot/:gameId', (req, res) => res.sendFile(path.join(__dirname, 'public', 'slot.html')));
+app.get('/slot', (req, res) => res.sendFile(path.join(__dirname, 'public', 'slot.html')));
+
 // ══════════ CONVERSIÓN FUN→COP (Solución A: sync visual con demo literal) ══════════
 // El jugador juega el literal (iframe Pragmatic). El sistema registra créditos
 // fun ganados/perdidos y convierte a COP con ratio editable por el integrador.

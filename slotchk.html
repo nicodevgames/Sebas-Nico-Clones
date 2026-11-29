@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Slot — PP Slots</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+body{background:#0a0612;color:#fff;font-family:Nunito,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.top{background:linear-gradient(180deg,#241a4a,#120b26);padding:6px 12px;display:flex;align-items:center;gap:10px;border-bottom:2px solid #7c5cff;flex-wrap:wrap}
+.chip{background:#181032;border:1px solid #4a3a80;border-radius:10px;padding:3px 10px;text-align:center}
+.chip b{color:#7ef0c2;display:block;font-size:15px;font-weight:900}
+.chip span{color:#9a8ac8;font-size:8px;letter-spacing:1px}
+.brand{font-family:'Bebas Neue';color:#ffd166;font-size:18px;letter-spacing:2px;margin-right:6px}
+.frame{flex:1;display:flex;align-items:center;justify-content:center;position:relative;padding:8px}
+.machine{background:linear-gradient(180deg,#2a1e5c,#16102e);border:3px solid #7c5cff;border-radius:18px;padding:10px;box-shadow:0 14px 40px #000c,0 0 60px #7c5cff22}
+.reels{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.cell{width:clamp(44px,9vw,68px);height:clamp(44px,9vw,68px);background:radial-gradient(circle at 30% 30%,#241a4a,#140e28);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:clamp(22px,4.6vw,36px);box-shadow:inset 0 2px 8px #000a}
+.cell.win{background:#3d2d14;outline:2px solid #ffd166;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 20px #ffd166}}
+.spin{transform:translateY(-6px)}.spin2{transform:translateY(6px)}
+.cell{transition:transform .08s}
+.bottom{background:#120b26;border-top:2px solid #7c5cff;padding:8px 12px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+.big{width:clamp(64px,15vw,84px);height:clamp(64px,15vw,84px);border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 32% 28%,#fff2c8,#ffd166 30%,#f0a500 60%,#b87200);box-shadow:0 5px 0 #8a5a00,0 10px 24px #000b;color:#4a2c00;font-family:Bebas Neue;font-size:clamp(14px,3vw,19px);letter-spacing:1px}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #8a5a00}
+.big:disabled{filter:grayscale(.7)}
+.sq{width:44px;height:44px;border-radius:12px;border:2px solid #7c5cff;background:#181032;color:#fff;font-size:20px;font-weight:900;cursor:pointer}
+.sq:active{transform:translateY(2px)}
+#msg{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#000d;border:2px solid #ffd166;color:#ffd66e;padding:6px 20px;border-radius:20px;font-weight:900;font-size:clamp(12px,2.6vw,17px);display:none;z-index:10;white-space:nowrap}
+.autoplay-wrap{display:flex;flex-direction:column;align-items:center;gap:2px}
+.autoLbl{font-size:8px;color:#9a8ac8;letter-spacing:1px;background:#0d0803;padding:1px 8px;border-radius:6px}
+@media(max-width:640px){.top{padding:4px 8px}.chip{padding:2px 8px}.chip b{font-size:13px}}
+</style></head><body>
+<div class=top>
+  <div class=brand>PP SLOTS</div>
+  <div class=chip><b id=saldo>—</b><span>SALDO COP</span></div>
+  <div class=chip><b id=apuesta>—</b><span>APOSTA</span></div>
+  <div class=chip><b id=ganado>$0</b><span>ÚLTIMO</span></div>
+</div>
+<div class=frame>
+  <div class=machine><div class=reels id=grid></div></div>
+  <div id=msg></div>
+</div>
+<div class=bottom>
+  <button class="sq menos" onclick=ch(-1)>−</button>
+  <div class=chip><span style="color:#9a8ac8;font-size:8px">MONEDA</span><b id=coin style="color:#fff;font-size:13px">—</b></div>
+  <button class="sq mas" onclick=ch(1)>+</button>
+  <button class=big id=spinBtn onclick=girar()>GIRAR</button>
+  <div class=autoplay-wrap><button class=sq onclick=toggleAuto() id=autoBtn style="font-size:14px">∞</button><div class=autoLbl>AUTO</div></div>
+</div>
+<script>
+const GAME=location.pathname.split('/').pop().replace(/[^a-z0-9-]/gi,'')||'vs20doghouse';
+const qs=new URLSearchParams(location.search);
+const TOKEN=qs.get('token')||'';
+const BASE=location.pathname.includes('/pp/')?'/pp':'';
+let cfg,saldo=0,iCoin=2,ocupado=false,auto=false,autoTimer=null,autoticks=0;
+const $=i=>document.getElementById(i);
+const fmt=n=>Number(n).toLocaleString('es-CO',{minimumFractionDigits:2,maximumFractionDigits:2});
+const gl=id=>{const s=cfg.catalogo[id];return s?s.glifo:'❓'};
+const clr=id=>{const s=cfg.catalogo[id];return s?s.color:'#fff'};
+
+async function init(){
+  cfg=await(await fetch(BASE+'/api/'+GAME+'/init')).json();
+  if(cfg.error){document.body.innerHTML='<p style="padding:40px;text-align:center">'+cfg.error+'</p>';return}
+  // saldo inicial: si hay token abyss consultar, si no 100000 demo local
+  if(TOKEN){try{const s=await(await fetch(BASE+'/api/abyss/saldo-directo',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:TOKEN})})).json();saldo=s.saldo!=null?+s.saldo:100000}catch(e){saldo=100000}}else saldo=100000;
+  const g=$('grid');g.innerHTML='';
+  cfg.simbolos.forEach((col,c)=>col.forEach((s,f)=>{const d=document.createElement('div');d.className='cell';d.id='c'+c+'_'+f;d.textContent=gl(s.id);d.style.color=clr(s.id);g.appendChild(d)}));
+  pintarBarra();
+}
+function pintar(gr,wins){
+  cfg.simbolos.forEach((col,c)=>col.forEach((s,f)=>{const el=$('c'+c+'_'+f);el.classList.remove('win','spin','spin2');
+    const id=gr?gr[c][f]:s.id;el.textContent=gl(id);el.style.color=clr(id)}));
+  if(wins)wins.forEach(p=>{const li=cfg.lineas[p.linea-1];for(let c=0;c<p.cols;c++)$('c'+c+'_'+li[c]).classList.add('win')});
+}
+function msg(t,ms){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);if(ms)m._t=setTimeout(()=>m.style.display='none',ms)}
+function pintarBarra(){$('saldo').textContent='$'+fmt(saldo);$('coin').textContent='$'+cfg.monedas[iCoin].toFixed(2);$('apuesta').textContent='$'+fmt(cfg.lineas_count*cfg.monedas[iCoin])}
+function ch(d){if(ocupado)return;iCoin=Math.max(0,Math.min(cfg.monedas.length-1,iCoin+d));pintarBarra()}
+async function girar(){
+  if(ocupado)return;ocupado=true;$('spinBtn').disabled=true;$('msg').style.display='none';
+  let tk=0;const an=setInterval(()=>{cfg.simbolos.forEach((col,c)=>col.forEach((s,f)=>{$('c'+c+'_'+f).classList.toggle(tk%2?'spin':'spin2',(c+tk)%3!==0)}));tk++},85);
+  try{
+    // dinero real: spin debita/acredita en el ledger Abyss; si no hay token: saldo local
+    const ep=TOKEN?'/api/spin-real':'/api/'+GAME+'/spin';
+    const body=TOKEN?{token:TOKEN,coin:cfg.monedas[iCoin]}:{coin:cfg.monedas[iCoin],usuario:'jugador-local'};
+    const r=await(await fetch(BASE+ep,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})).json();
+    await new Promise(o=>setTimeout(o,450));clearInterval(an);
+    if(r.error){pintar();msg(r.error.toUpperCase(),2200);return}
+    pintar(r.grid);
+    for(let c=0;c<r.grid.length;c++)setTimeout(()=>{for(let f=0;f<cfg.rows;f++){$('c'+c+'_'+f).textContent=gl(r.grid[c][f]);$('c'+c+'_'+f).style.color=clr(r.grid[c][f])}},c*100);
+    await new Promise(o=>setTimeout(o,r.grid.length*100+150));
+    saldo=r.saldo!=null?+r.saldo:r.saldo;
+    $('ganado').textContent='$'+fmt(r.totalPremio||0);
+    pintarBarra();
+    if(r.totalPremio>0){pintar(r.grid,r.premios);msg('🎉 GANASTE $'+fmt(r.totalPremio)+(r.mejorMult>1?'  x'+r.mejorMult:''),2400)}
+  }catch(e){clearInterval(an);msg('ERROR DE RED',1500)}
+  finally{ocupado=false;$('spinBtn').disabled=false;if(auto)autoTimer=setTimeout(girar,1200)}
+}
+function toggleAuto(){auto=!auto;if(auto){girar()}else{clearTimeout(autoTimer)}}
+init();
+</script></body></html>
