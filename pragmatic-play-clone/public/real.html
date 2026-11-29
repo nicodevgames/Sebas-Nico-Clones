@@ -34,7 +34,7 @@ header{text-align:center;padding:8px;color:#c9a06a;font-size:12px;letter-spacing
   <button id="spin" onclick="girar()">GIRAR</button>
 </div>
 <script>
-const qs=new URLSearchParams(location.search);
+const __BASE=(location.pathname.includes('/real/')?location.pathname.split('/real/')[0]:'');const qs=new URLSearchParams(location.search);
 const TOKEN=qs.get('token')||'';
 const GAME=(location.pathname.split('/real/')[1]||'vs20doghouse').replace(/[^a-z0-9-]/gi,'')||'vs20doghouse';
 let cfg=null,iCoin=3,ocupado=false;
@@ -46,7 +46,7 @@ const col=id=>cfg?.catalogo[id]?.color||'#fff';
 async function init(){
   $('juego').textContent=GAME;
   $('tokInfo').textContent='sessionToken: '+(TOKEN?TOKEN.slice(0,28)+'…':'(FALTA token — inicia desde el lobby de Infinite Abyss)');
-  cfg=await(await fetch('/api/'+GAME+'/init')).json();
+  cfg=await(await fetch(__BASE+'/api/'+GAME+'/init')).json();
   const g=$('grid');g.innerHTML='';
   cfg.simbolos.forEach((colC,c)=>colC.forEach((s,f)=>{
     const d=document.createElement('div');d.className='celda';d.id='c'+c+'_'+f;
@@ -56,7 +56,7 @@ async function init(){
 }
 async function actualizarSaldo(){
   try{
-    const r=await(await fetch('/api/abyss/saldo-directo',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:TOKEN})})).json();
+    const r=await(await fetch(__BASE+'/api/abyss/saldo-directo',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:TOKEN})})).json();
     if(r.saldo!=null)$('saldo').textContent='$'+fmt(r.saldo);else $('saldo').textContent='—';
     if(r.error)$('msg').textContent=r.error;
   }catch(e){}
@@ -74,7 +74,7 @@ async function girar(){
   if(ocupado)return;if(!TOKEN){msg('SIN SESION — vuelve al lobby de Infinite Abyss');return}
   ocupado=true;$('spin').disabled=true;msg('');
   try{
-    const r=await(await fetch('/api/spin-real',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:TOKEN,coin:cfg.monedas[iCoin],gameId:GAME})})).json();
+    const r=await(await fetch(__BASE+'/api/spin-real',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:TOKEN,coin:cfg.monedas[iCoin],gameId:GAME})})).json();
     if(r.error){msg(('ERROR: '+r.error).toUpperCase());await actualizarSaldo();return}
     pintar(r.grid);
     for(let c=0;c<r.grid.length;c++)setTimeout(()=>{for(let f=0;f<cfg.rows;f++){$('c'+c+'_'+f).textContent=gl(r.grid[c][f]);$('c'+c+'_'+f).style.color=col(r.grid[c][f])}},c*110);
