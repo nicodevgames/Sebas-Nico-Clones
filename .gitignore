@@ -1,2 +1,10 @@
 /*.txt
 abyss/
+nb*.log
+runs.json
+.seed*
+.pending
+DF.txt
+PP2.txt
+TSC2.txt
+TSR.txt
