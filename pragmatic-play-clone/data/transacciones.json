@@ -1,0 +1,34 @@
+[
+  {
+    "id": "tx_mwz6ob51fm32",
+    "usuario": "juan",
+    "tipo": "retiro",
+    "monto": 100,
+    "saldo": 100796,
+    "fecha": "2026-11-27T16:16:12.901Z"
+  },
+  {
+    "id": "tx_mwz6ob4kvugb",
+    "usuario": "juan",
+    "tipo": "deposito",
+    "monto": 500,
+    "saldo": 100896,
+    "fecha": "2026-11-27T16:16:12.884Z"
+  },
+  {
+    "id": "tx_mwz6nxg5dc8o",
+    "usuario": "juan",
+    "tipo": "retiro",
+    "monto": 100,
+    "saldo": 100396,
+    "fecha": "2026-11-27T16:15:55.157Z"
+  },
+  {
+    "id": "tx_mwz6nxfass5s",
+    "usuario": "juan",
+    "tipo": "deposito",
+    "monto": 500,
+    "saldo": 100496,
+    "fecha": "2026-11-27T16:15:55.126Z"
+  }
+]

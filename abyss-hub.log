@@ -1,0 +1,51 @@
+
+> nymfo-api@1.0.0 dev:modules
+> tsx src/modules/dev-server.ts
+
+[integrations] sin base de datos: las integraciones se leen solo del entorno
+Módulo montado: integrations { services: [] }
+hub: servidor de juego mock montado en /hub/mock-provider
+Módulo montado: hub {
+  services: [
+    'hub.providers',
+    'catalog',
+    'hubReports',
+    'sessions',
+    'resolveSession',
+    'walletForSession'
+  ]
+}
+Studio montado en /studio/v1 { persistence: 'memory' }
+Módulo montado: studio {
+  services: [ 'studioPlay', 'studioConfig', 'studioFairness', 'crashLive' ]
+}
+promotions: PROMO_DROPS_SECRET no definido; las tiradas de drops usan un secreto efímero por proceso
+promotions: módulo montado en /promo/v1 { persistence: 'memory' }
+Módulo montado: promotions {
+  services: [ 'promotions', 'promotions.betGuard', 'promotions.freeSpins' ]
+}
+Módulo montado: crm { services: [ 'crmProfiles', 'crmSegments', 'crmTimeline' ] }
+[marketing] MKT_UNSUBSCRIBE_SECRET no definido: se usa un secreto efímero (los enlaces de baja caducan al reiniciar)
+[marketing] canal email sin credenciales (MKT_EMAIL_API_URL/KEY): se usa LogChannel
+[marketing] canal sms sin credenciales (MKT_SMS_API_URL/KEY): se usa LogChannel
+[marketing] canal whatsapp sin credenciales (MKT_WHATSAPP_API_URL/KEY): se usa LogChannel
+[marketing] módulo registrado en /marketing/v1
+Módulo montado: marketing { services: [ 'marketing', 'marketing.messaging' ] }
+Módulo montado: gamification { services: [ 'gamification.service' ] }
+Módulo montado: backoffice { services: [ 'skins', 'kpiRepo', 'dashboard', 'reports' ] }
+[feed] FEED_PSEUDONYM_SECRET no definido: se usa un secreto efímero (los alias cambian al reiniciar)
+Módulo montado: feed { services: [ 'feed.service' ] }
+[inbox] INBOX_SECRETS_KEY no definido: se usa una clave efímera (las credenciales de canales no sobreviven a un reinicio)
+Módulo montado: inbox { services: [ 'inbox.service', 'inbox.channels' ] }
+Módulo montado: tide { services: [ 'tide.engine', 'tide.flows' ] }
+[pearl] sin cashier.externalDeposits: todo comprobante irá a revisión humana
+Módulo montado: pearl { services: [ 'pearl.service', 'pearl.ai', 'pearl.cashier' ] }
+[crew] sin base de datos: el módulo Crew no se monta
+Módulo montado: crew { services: [] }
+[reef] sin base de datos: el módulo Reef no se monta
+Módulo montado: reef { services: [] }
+[nautilus] sin base de datos: Nautilus no se monta
+Módulo montado: nautilus { services: [] }
+[leviathan] sin base de datos: el módulo no se monta
+Módulo montado: leviathan { services: [] }
+Infinite Abyss módulos (dev) en http://localhost:4000

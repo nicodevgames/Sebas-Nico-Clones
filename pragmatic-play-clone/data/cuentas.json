@@ -1,0 +1,18 @@
+{
+  "juan": {
+    "saldo": 100796,
+    "apuesta": 0,
+    "creado": "2026-11-27T15:44:14.435Z",
+    "rondas": 5,
+    "apostado": 4,
+    "ganado": 0
+  },
+  "jugador1": {
+    "saldo": 100000,
+    "apuesta": 0,
+    "creado": "2026-11-29T00:28:41.953Z",
+    "rondas": 0,
+    "apostado": 0,
+    "ganado": 0
+  }
+}

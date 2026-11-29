@@ -1,0 +1,2150 @@
+[
+  {
+    "id": "vs20doghouse",
+    "nombre": "The Dog House®",
+    "categoria": "Dog House",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20doghousemegaways",
+    "nombre": "The Dog House Megaways",
+    "categoria": "Populares",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20doghousethelatest",
+    "nombre": "The Dog House Multihold",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20sweetbonanza",
+    "nombre": "Sweet Bonanza",
+    "categoria": "Populares",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20sweetbonanza1000",
+    "nombre": "Sweet Bonanza 1000",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20sweetbonanzaxmas",
+    "nombre": "Sweet Bonanza Xmas",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20gatesofolympus",
+    "nombre": "Gates of Olympus",
+    "categoria": "Populares",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20gatesofolympus1000",
+    "nombre": "Gates of Olympus 1000",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20gatesofolympussuper",
+    "nombre": "Gates of Olympus Super Scatter",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20starlightprincess",
+    "nombre": "Starlight Princess",
+    "categoria": "Populares",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20starlightprincess1000",
+    "nombre": "Starlight Princess 1000",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20sugarrush",
+    "nombre": "Sugar Rush",
+    "categoria": "Populares",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20sugarrush1000",
+    "nombre": "Sugar Rush 1000",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20sugarrushpowernudge",
+    "nombre": "Sugar Rush PowerNudge",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20bigbassbonanza",
+    "nombre": "Big Bass Bonanza",
+    "categoria": "Pesca",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20biggerbassbonanza",
+    "nombre": "Bigger Bass Bonanza",
+    "categoria": "Pesca",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20bigbasssplash",
+    "nombre": "Big Bass Splash",
+    "categoria": "Pesca",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20bigbassdayattheraces",
+    "nombre": "Big Bass Day at the Races",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20bigbassamazonxtreme",
+    "nombre": "Big Bass Amazon Xtreme",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20bigbassevenbiggerbream",
+    "nombre": "Bigger Bream",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20fruitparty",
+    "nombre": "Fruit Party",
+    "categoria": "Frutales",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20fruitparty2",
+    "nombre": "Fruit Party 2",
+    "categoria": "Frutales",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20fruitssofts",
+    "nombre": "Fruits Soft",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20wolfgold",
+    "nombre": "Wolf Gold",
+    "categoria": "Clasicos",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20wolfgoldnight",
+    "nombre": "Wolf Gold Night",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20mustanggold",
+    "nombre": "Mustang Gold",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20mustanggoldpowernudge",
+    "nombre": "Mustang Gold PowerNudge",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20buffaloking",
+    "nombre": "Buffalo King",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20buffalokuntoggled",
+    "nombre": "Buffalo King Untamed Megaways",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20greatrhino",
+    "nombre": "Great Rhino",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20greatrhinomegaways",
+    "nombre": "Great Rhino Megaways",
+    "categoria": "Aventura",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20greatrhinodeluxe",
+    "nombre": "Great Rhino Deluxe",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20firestrike",
+    "nombre": "Fire Strike",
+    "categoria": "Clasicos",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20firestrikeslotofire",
+    "nombre": "Fire Strike 2",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20aztecgems",
+    "nombre": "Aztec Gems",
+    "categoria": "Clasicos",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20aztecgemsdeluxe",
+    "nombre": "Aztec Gems Deluxe",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20johnhunterandthetomb",
+    "nombre": "John Hunter and the Tomb of the Scarab Queen",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20bookofkatana",
+    "nombre": "Book of Katana",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20bookoffallen",
+    "nombre": "Book of Fallen",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20releasethekraken",
+    "nombre": "Release the Kraken",
+    "categoria": "Aventura",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20releasethekraken2",
+    "nombre": "Release the Kraken 2",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20pirategoldenage",
+    "nombre": "Pirate Golden Age",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20piratesoverage",
+    "nombre": "Pirates Gold",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20wildwestgold",
+    "nombre": "Wild West Gold",
+    "categoria": "Aventura",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20wildwestduels",
+    "nombre": "Wild West Duels",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20cowboysgold",
+    "nombre": "Cowboys Gold",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20riseofsamurai",
+    "nombre": "Rise of Samurai",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20riseofsamuraiiv",
+    "nombre": "Rise of Samurai IV",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20samuraiway",
+    "nombre": "Samurai Way",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20cleocatra",
+    "nombre": "Cleo Catra",
+    "categoria": "Por Verificar",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20queenofgolden",
+    "nombre": "Queen of Gods",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20godsofolympus",
+    "nombre": "Gods of Olympus Megaways",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20cashcommanders",
+    "nombre": "Cash Commanders",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20gemsbonanza",
+    "nombre": "Gems Bonanza",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20goldenglyphs",
+    "nombre": "Golden Glyph",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20barbarossajackpot",
+    "nombre": "Barbarossa Jackpot",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20thpharaoh",
+    "nombre": "Da Vincis Mystery",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20pixiejellypotion",
+    "nombre": "Pixie Jelly Potion",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20mysticchief",
+    "nombre": "Mystic Chief",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20bookofkingdoms",
+    "nombre": "Book of Kingdoms",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20gatorgold",
+    "nombre": "Gator Gold Deluxe Gigablox",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20tropicaltiki",
+    "nombre": "Tropical Tiki",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20rockabillywolf",
+    "nombre": "Rockabilly Wolves",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20honeymoonforever",
+    "nombre": "Honeymoon Forever",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20blackbull",
+    "nombre": "Black Bull",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20wildriver",
+    "nombre": "Wild River",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20diamondstrike",
+    "nombre": "Diamond Strike",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20spinandgoal",
+    "nombre": "Spin & Goal",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20footballems",
+    "nombre": "Euro Football Freeze",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20basketballlegends",
+    "nombre": "Basketball Legends",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20danzingantzxcash",
+    "nombre": "Peking Luck",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20pekinluck",
+    "nombre": "Peking Luck",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20floatingdragon",
+    "nombre": "Floating Dragon Hold & Spin",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20monarch",
+    "nombre": "Monarch of the Nile",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20goldenpig",
+    "nombre": "Fortune Pig",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20california",
+    "nombre": "California Gold Rush",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20luckynewyear",
+    "nombre": "Lucky New Year",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20luckyneyear",
+    "nombre": "Lucky New Year Tiger Treasures",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20chinesecake",
+    "nombre": "Chinese Cake",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20hallowins",
+    "nombre": "Hallows Fortune",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20xmassunshine",
+    "nombre": "Christmas Carol Megaways",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20santa",
+    "nombre": "Santa",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20voodoopeople",
+    "nombre": "Voodoo Magic",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20witchbrew",
+    "nombre": "Witch Brew",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20hallsofvalor",
+    "nombre": "Halls of Valor",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20superslotcar",
+    "nombre": "Super Slot Car",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20spacefortress",
+    "nombre": "Space Fortress",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20robotropolis",
+    "nombre": "Robotops",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20madamedestiny",
+    "nombre": "Madame Destiny",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20madamedestinymegaways",
+    "nombre": "Madame Destiny Megaways",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20cursemummy",
+    "nombre": "Curse of the Mummy",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20wildsupremo",
+    "nombre": "Wild Supremo",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20thewildmachine",
+    "nombre": "The Wild Machine",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20wildwalker",
+    "nombre": "Wild Walker",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20wildwildriches",
+    "nombre": "Wild Wild Riches",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20hotfiesta",
+    "nombre": "Hot Fiesta",
+    "categoria": "Fiesta",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20hotfrost",
+    "nombre": "Hot Frost",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20jokersjewels",
+    "nombre": "Jokers Jewels",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20jokerstandalone",
+    "nombre": "Joker King",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20threejokers",
+    "nombre": "Joker Mansion",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20driftersctreasure",
+    "nombre": "Drifters Treasure",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20moneyminister",
+    "nombre": "Money Minister",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20bankingbrewster",
+    "nombre": "Banking Brewster",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20pegasustough",
+    "nombre": "Pegasus Gate",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20werewolfthethunt",
+    "nombre": "Werewolf Hunt",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20yetiqueen",
+    "nombre": "Yeti Queen",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20snowwilds",
+    "nombre": "Snow Wilds",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20frozentropics",
+    "nombre": "Frozen Tropics",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20icyhotels",
+    "nombre": "Icy Hot",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20kathmandu",
+    "nombre": "Kathmandu",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20nepaladventure",
+    "nombre": "Nepal Adventure",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20everest",
+    "nombre": "Everest Peaks",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20tigersgold",
+    "nombre": "Tigers Gold",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20jungledelights",
+    "nombre": "Jungle Delight",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20junglejim",
+    "nombre": "Jungle Jim Walkabout",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20horusegypt",
+    "nombre": "Eye of Horus",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20horusking",
+    "nombre": "Horus Eye Megaways",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20ankhofpower",
+    "nombre": "Ankh of Anubis",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20vegasellknight",
+    "nombre": "Vegas Magic",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20magicmadness",
+    "nombre": "Magic Madness",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20spellbound",
+    "nombre": "Spellbound Fortunes",
+    "categoria": "Por Verificar",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs20moneyroller",
+    "nombre": "Money Rolling",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20moneymouse",
+    "nombre": "Money Mouse",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20coincobracash",
+    "nombre": "Coin Cobra Cash",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20theranch",
+    "nombre": "The Ranch",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20farmfresh",
+    "nombre": "Farm Fresh",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20countryfarm",
+    "nombre": "Country Farm Life",
+    "categoria": "Por Verificar",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20nilefort",
+    "nombre": "Nile Fortune",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs50northgard",
+    "nombre": "North Guardians",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20octobeer",
+    "nombre": "Octobeer Fortunes",
+    "categoria": "Animales",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10frontrun",
+    "nombre": "Odds On Winner",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10noodles",
+    "nombre": "Oodles of Noodles",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20oragold",
+    "nombre": "Oracle of Gold",
+    "categoria": "Oro",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25pandagold",
+    "nombre": "Pandas Fortune",
+    "categoria": "Animales",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10diamondrgh",
+    "nombre": "Temple Guardians",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs1024temuj",
+    "nombre": "Temujin Treasures",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20bigdawgs",
+    "nombre": "The Big Dawgs",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs30catz",
+    "nombre": "The Catfather Part II",
+    "categoria": "Animales",
+    "estado": "activo"
+  },
+  {
+    "id": "vs9catz",
+    "nombre": "The Catfather",
+    "categoria": "Animales",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25champ",
+    "nombre": "The Champions",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20doghouse2",
+    "nombre": "The Dog House – Dog or Alive",
+    "categoria": "Dog House",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20dhcluster2",
+    "nombre": "The Dog House – Muttley Crew",
+    "categoria": "Dog House",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20dhsuper",
+    "nombre": "The Dog House – Royal Hunt",
+    "categoria": "Dog House",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20chicken",
+    "nombre": "The Great Chicken Escape",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20stickysymbol",
+    "nombre": "The Great Stick-Up",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20sknights",
+    "nombre": "The Knight King",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20magicpot",
+    "nombre": "The Magic Cauldron - Enchanted Brew",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs50fatfrogs",
+    "nombre": "Tiny Toads",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20theights",
+    "nombre": "Towering Fortunes",
+    "categoria": "Slots",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs18mashang",
+    "nombre": "Treasure Horse",
+    "categoria": "Animales",
+    "estado": "activo"
+  },
+  {
+    "id": "vs1fortunetree",
+    "nombre": "Tree of Riches",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20trsbox",
+    "nombre": "Treasure Wild",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20treesot",
+    "nombre": "Trees of Treasure",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs5trdragons",
+    "nombre": "Triple Dragons",
+    "categoria": "Asia",
+    "estado": "activo"
+  },
+  {
+    "id": "vs5trjokers",
+    "nombre": "Triple Jokers",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs1tigers",
+    "nombre": "Triple Tigers",
+    "categoria": "Animales",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20dhcluster",
+    "nombre": "Twilight Princess",
+    "categoria": "Slots",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs5ultrab",
+    "nombre": "Ultra Burn®",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs5ultra",
+    "nombre": "Ultra Hold and Spin",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10vampwolf",
+    "nombre": "Vampires vs Wolves",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20vegasmagic",
+    "nombre": "Vegas Magic",
+    "categoria": "Slots",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs25vegas",
+    "nombre": "Vegas Nights",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20sugarcoins",
+    "nombre": "Viking Forge",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs40voodoo",
+    "nombre": "Voodoo Magic",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20bigmass",
+    "nombre": "Waves of Poseidon",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20multiup",
+    "nombre": "Bermain Slot Online Wheel O’Gold Pragmatic Play",
+    "categoria": "Oro",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20bchprty",
+    "nombre": "Wild Beach Party",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20wildboost",
+    "nombre": "Wild Booster",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs40wanderw",
+    "nombre": "Wild Depths",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25gladiator",
+    "nombre": "Wild Gladiators",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20mparty",
+    "nombre": "Wild HopDrop",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20wildpix",
+    "nombre": "Wild Pixies",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25wildspells",
+    "nombre": "Wild Spells",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25walker",
+    "nombre": "Wild Walker",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25wildies",
+    "nombre": "Wildies",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20procountxm",
+    "nombre": "Wisdom of Athena 1000 Xmas",
+    "categoria": "Temporada",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20procountx",
+    "nombre": "Wisdom of Athena 1000",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20procount",
+    "nombre": "Wisdom of Athena",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25quadwolf",
+    "nombre": "Wolf Gold 4 Pack",
+    "categoria": "Oro",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25ultwolgol",
+    "nombre": "Wolf Gold Ultimate",
+    "categoria": "Oro",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20yotdk",
+    "nombre": "Year of the Dragon King",
+    "categoria": "Asia",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20mesmult",
+    "nombre": "Yeti Quest",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs15diamond",
+    "nombre": "Diamond Strike®",
+    "categoria": "Clasicos",
+    "estado": "activo"
+  },
+  {
+    "id": "vs9q",
+    "nombre": "Douguies Delights",
+    "categoria": "Slots",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs10ddcbells",
+    "nombre": "Ding Dong Christmas Bells",
+    "categoria": "Temporada",
+    "estado": "activo"
+  },
+  {
+    "id": "vs1600drago",
+    "nombre": "Drago - Jewels of Fortune",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20drgbless",
+    "nombre": "Dragon Hero",
+    "categoria": "Asia",
+    "estado": "activo"
+  },
+  {
+    "id": "vs5drhs",
+    "nombre": "Dragon Hot Hold and Spin",
+    "categoria": "Asia",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25dragonkingdom",
+    "nombre": "Dragon Kingdom",
+    "categoria": "Asia",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20drtgold",
+    "nombre": "Drill that Gold",
+    "categoria": "Oro",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20hstgldngt",
+    "nombre": "Heist for the Golden Nuggets",
+    "categoria": "Oro",
+    "estado": "activo"
+  },
+  {
+    "id": "vs243nudge4gold",
+    "nombre": "Hellvis Wild",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20hercpeg",
+    "nombre": "Hercules and Pegasus",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs50hercules",
+    "nombre": "Hercules Son of Zeus",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20shootstars",
+    "nombre": "Heroic Spins",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs5himalaw",
+    "nombre": "Himalayan Wild",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20hockey",
+    "nombre": "Hockey League",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs9hockey",
+    "nombre": "Hockey League Wild Match",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25hotfiesta",
+    "nombre": "Hot Fiesta",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20honey",
+    "nombre": "Honey Honey Honey",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20dugems",
+    "nombre": "Hot Pepper",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25safari",
+    "nombre": "Hot Safari",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10hottb7fs",
+    "nombre": "Hot to Burn – 7 Deadly Free Spins",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10hottuna",
+    "nombre": "Hot Tuna",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs100hsandks",
+    "nombre": "Hundreds and Thousands",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20stickypos",
+    "nombre": "Ice Lobster",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs40infwild",
+    "nombre": "Infective Wild",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20irishcrown",
+    "nombre": "Irish Crown",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10jpblaze",
+    "nombre": "Jackpot Blaze",
+    "categoria": "Jackpots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20jhunter",
+    "nombre": "Jackpot Hunter",
+    "categoria": "Jackpots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs1024butterfly",
+    "nombre": "Jade Butterfly",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10jnmntzma",
+    "nombre": "Jane Hunter and the Mask of Montezuma",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20mvwild",
+    "nombre": "Jasmine Dreams",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20jewelparty",
+    "nombre": "Jewel Rush",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10booklight",
+    "nombre": "John Hunter and Galileo’s Secrets",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs7776secrets",
+    "nombre": "John Hunter and the Aztec Treasure",
+    "categoria": "Civilizaciones",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs10tut",
+    "nombre": "John Hunter and the Book of Tut Respin",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10mayangods",
+    "nombre": "John Hunter and the Mayan Gods",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20bermuda",
+    "nombre": "John Hunter and the Quest for Bermuda Riches",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs5jokjewhs",
+    "nombre": "Joker’s Jewels Hold  Spin",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10jokerhot",
+    "nombre": "Joker’s Jewels Hot",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs5jjwild",
+    "nombre": "Joker’s Jewels Wild",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs50jfmulthold",
+    "nombre": "Juicy Fruits Multihold",
+    "categoria": "Frutales",
+    "estado": "activo"
+  },
+  {
+    "id": "vs50juicyfr",
+    "nombre": "Juicy Fruits",
+    "categoria": "Frutales",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20jjjack",
+    "nombre": "Jumbo Safari",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs4096jurassic",
+    "nombre": "Jurassic Giants®",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20gorilla",
+    "nombre": "Jungle Gorilla",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10kingofdth",
+    "nombre": "Kingdom of The Dead",
+    "categoria": "Slots",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs15ktv",
+    "nombre": "KTV",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20godiva",
+    "nombre": "Lady Godiva",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs13ladyofmoon",
+    "nombre": "Lady of the Moon",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20lampinf",
+    "nombre": "Lamp Of Infinity",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20leprechaun",
+    "nombre": "Leprechaun Song",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs5littlegem",
+    "nombre": "Little Gem",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20leprexmas",
+    "nombre": "Leprechaun Carol",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20lbstrhouse",
+    "nombre": "Lobster House",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20lobcrab",
+    "nombre": "Lobster Bobs Crazy Crab Shack",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20loksriches",
+    "nombre": "Loki’s Riches",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20lobseafd",
+    "nombre": "Lobster Bob’s Sea Food and Win It",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20gm",
+    "nombre": "Lost Gems of Brussels",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25lm",
+    "nombre": "Lotto Mania",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20hh",
+    "nombre": "Lucky Day at the Races",
+    "categoria": "Slots",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20lf",
+    "nombre": "Lucky Fishing",
+    "categoria": "Pesca",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs25newyear",
+    "nombre": "Lucky New Year",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20mo",
+    "nombre": "Mad Orchestra",
+    "categoria": "Slots",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs25luckwildpb",
+    "nombre": "Lucky’s Wild Pub",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs243crystalcave",
+    "nombre": "Magic Crystals",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs8magicjourn",
+    "nombre": "Magic Journey",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25goldrexp",
+    "nombre": "Majestic Express – Gold Run",
+    "categoria": "Oro",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20mammoth",
+    "nombre": "Mammoth Gold Megaways",
+    "categoria": "Megaways",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10mmm",
+    "nombre": "Magic Money Maze",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs1masterjoker",
+    "nombre": "Master Joker",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs9chen",
+    "nombre": "Master Chen’s Fortune",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20medusast",
+    "nombre": "Medusa’s Stone",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20mmdtres",
+    "nombre": "Mermaid’s Treasure Trove",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs50mightra",
+    "nombre": "Might of Ra",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs50kingkong",
+    "nombre": "Mighty Kong",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20mmmelon",
+    "nombre": "Bermain Slot Online Mighty Munching Melons Pragmatic Play",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20minerush",
+    "nombre": "Mining Rush",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20mochimon",
+    "nombre": "Mochimon",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25mmouse",
+    "nombre": "Money Mouse",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20clreacts",
+    "nombre": "Moleionaire",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20bblitz",
+    "nombre": "Money Stacks",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs9madmonkey",
+    "nombre": "Monkey Madness",
+    "categoria": "Animales",
+    "estado": "activo"
+  },
+  {
+    "id": "vs243mwarrior",
+    "nombre": "Monkey Warrior",
+    "categoria": "Animales",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20muertos",
+    "nombre": "Muertos Multiplier Megaways",
+    "categoria": "Megaways",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10trail",
+    "nombre": "Mustang Trail",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20superlanche",
+    "nombre": "Monster Superlanche",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10wildtut",
+    "nombre": "Mysterious Egypt",
+    "categoria": "Egipto",
+    "estado": "activo"
+  },
+  {
+    "id": "vs4096mystery",
+    "nombre": "Mysterious",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20powerwild",
+    "nombre": "Mystery Mice",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20osiris",
+    "nombre": "New Tales of Egypt",
+    "categoria": "Egipto",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25orbital",
+    "nombre": "Orbital Mining",
+    "categoria": "Slots",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs25pandatemple",
+    "nombre": "Pandas Fortune 2",
+    "categoria": "Animales",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10powerlines",
+    "nombre": "Peak Power",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20phoenixf",
+    "nombre": "Phoenix Forge",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25xmasparty",
+    "nombre": "Penguins Christmas Party Time",
+    "categoria": "Temporada",
+    "estado": "activo"
+  },
+  {
+    "id": "vs9piggybank",
+    "nombre": "Piggy Bank Bills",
+    "categoria": "Asia",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20ltng",
+    "nombre": "Pinup Girls",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs40pirate",
+    "nombre": "Pirate Gold",
+    "categoria": "Oro",
+    "estado": "activo"
+  },
+  {
+    "id": "vs9outlaw",
+    "nombre": "Pirates Pub",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20stckwldsc",
+    "nombre": "Pot of Fortune",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20lvlup",
+    "nombre": "Pub Kings",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25pyramid",
+    "nombre": "Pyramid King",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs1024atlantis",
+    "nombre": "Queen of Atlantis",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10egrich",
+    "nombre": "Queen of Gods",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs243queenie",
+    "nombre": "Queenie",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20goldclust",
+    "nombre": "Rabbit Garden",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20rainbowg",
+    "nombre": "Rainbow Gold",
+    "categoria": "Oro",
+    "estado": "activo"
+  },
+  {
+    "id": "vs40rainbowr",
+    "nombre": "Rainbow Reels",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20powerpays",
+    "nombre": "Red Hot Luck",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20pr",
+    "nombre": "Redbeard  Co.",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25rlbank",
+    "nombre": "Reel Banks",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20rg",
+    "nombre": "Reel Gangsters",
+    "categoria": "Slots",
+    "estado": "pendiente"
+  },
+  {
+    "id": "vs20bison",
+    "nombre": "Release the Bison",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25pantherqueen",
+    "nombre": "Panther Queen",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25peking",
+    "nombre": "Peking Luck",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20kraken2",
+    "nombre": "Release the Kraken® 2",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20piggybank",
+    "nombre": "Piggy Bankers",
+    "categoria": "Asia",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20kraken",
+    "nombre": "Release the Kraken®",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20soccer",
+    "nombre": "Religion of Champions",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10returndead",
+    "nombre": "Return of the Dead",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs9ridelightng",
+    "nombre": "Ride The Lightning",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs40stckwldlvl",
+    "nombre": "Ripe Rewards",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10nudgeit",
+    "nombre": "Rise of Giza PowerNudge",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20rockvegas",
+    "nombre": "Rock Vegas",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25romeoandjuliet",
+    "nombre": "Romeo and Juliet",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs50safariking",
+    "nombre": "Safari King",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs12scode",
+    "nombre": "Samurai Code",
+    "categoria": "Japon",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20porbs",
+    "nombre": "Santas Great Gifts",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20rainbowrsh",
+    "nombre": "Santas Xmas Rush",
+    "categoria": "Temporada",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10santasl",
+    "nombre": "Santa’s Slay",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20santawonder",
+    "nombre": "Santas Wonderland",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25spgldways",
+    "nombre": "Secret City Gold",
+    "categoria": "Oro",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20p",
+    "nombre": "Shia Safavids Treasure",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20sparta",
+    "nombre": "Shield of Sparta",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs40sh",
+    "nombre": "Shining Hot 40",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs100sh",
+    "nombre": "Shining Hot 100",
+    "categoria": "Slots",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs50jucier",
+    "nombre": "Sky Bounty",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20sh",
+    "nombre": "Shining Hot 20",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs5sh",
+    "nombre": "Shining Hot 5",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs25sleepdrag",
+    "nombre": "Sleeping Dragon",
+    "categoria": "Asia",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20hp",
+    "nombre": "Slot Dunk",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20smugcove",
+    "nombre": "Smugglers Cove",
+    "categoria": "Slots",
+    "estado": "no disponible (fetch failed)"
+  },
+  {
+    "id": "vs10snakeeyes",
+    "nombre": "Snakes  Ladders 2 - Snake Eyes",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10snakeladd",
+    "nombre": "Snakes and Ladders Megadice",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs40spartaking",
+    "nombre": "Spartan King",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20splmystery",
+    "nombre": "Spellbinding Mystery",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10spellmastr",
+    "nombre": "Spellmaster",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10spiritadv",
+    "nombre": "Spirit of Adventure",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10starpirate",
+    "nombre": "Star Pirates Code",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20schristmas",
+    "nombre": "Starlight Christmas",
+    "categoria": "Olympus",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20starlightx",
+    "nombre": "Starlight Princess 1000",
+    "categoria": "Olympus",
+    "estado": "activo"
+  },
+  {
+    "id": "vs117649starz",
+    "nombre": "Starz Megaways",
+    "categoria": "Megaways",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10strawberry",
+    "nombre": "Strawberry Cocktail",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs40streetracer",
+    "nombre": "Street Racer",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20clustwild",
+    "nombre": "Sticky Bees",
+    "categoria": "Animales",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20sugrux",
+    "nombre": "Sugar Rush Xmas",
+    "categoria": "Dulces",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20sugrushss",
+    "nombre": "Sugar Rush Super Scatter",
+    "categoria": "Dulces",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20sugarnudge",
+    "nombre": "Sugar Supreme Powernudge",
+    "categoria": "Dulces",
+    "estado": "activo"
+  },
+  {
+    "id": "vs5strh",
+    "nombre": "Striking Hot 5",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs5super7",
+    "nombre": "Super 7s",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs5supergummy",
+    "nombre": "Super Gummy Strike",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs5spjoker",
+    "nombre": "Super Joker",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs5tikistrike",
+    "nombre": "Super Tiki Strike",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20superx",
+    "nombre": "Super X",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20chestcol",
+    "nombre": "Sweet Craze",
+    "categoria": "Dulces",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20fruitswx",
+    "nombre": "Sweet Bonanza 1000",
+    "categoria": "Bonanza",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20clustcol",
+    "nombre": "Sweet Kingdom",
+    "categoria": "Dulces",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20swordofares",
+    "nombre": "Sword of Ares",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20clspwrndg",
+    "nombre": "Sweet Powernudge",
+    "categoria": "Dulces",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20egypt",
+    "nombre": "Tales of Egypt",
+    "categoria": "Egipto",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10amm",
+    "nombre": "The Amazing Money Machine",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20ultim5",
+    "nombre": "The Ultimate 5",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs10tictac",
+    "nombre": "Tic Tac Take",
+    "categoria": "Slots",
+    "estado": "activo"
+  },
+  {
+    "id": "vs40madwheel",
+    "nombre": "The Wild Machine",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20pistols",
+    "nombre": "Wild West Duels",
+    "categoria": "Wilds",
+    "estado": "activo"
+  },
+  {
+    "id": "vs20wwgcluster",
+    "nombre": "Wild West Gold Blazing Bounty",
+    "categoria": "Oro",
+    "estado": "activo"
+  }
+]
