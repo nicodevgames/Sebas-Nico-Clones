@@ -1,0 +1,2 @@
+GENERADO: /root/Sebas-Nico-Clones/pragmatic-play-clone/public/seed-abyss.sql
+inserts: 233 | bytes: 91339

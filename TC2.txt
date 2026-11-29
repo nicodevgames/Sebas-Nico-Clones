@@ -1,0 +1,3 @@
+39:  async launchGame(ctx: LaunchContext): Promise<{ url: string; externalSessionId?: string }> {
+99:  async launchGame(_ctx: LaunchContext): Promise<{ url: string }> {
+161:  async launchGame(_ctx: LaunchContext): Promise<{ url: string }> {

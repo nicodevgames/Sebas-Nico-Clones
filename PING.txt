@@ -1,0 +1,4 @@
+ping: connect: Network is unreachable
+ping6: connect: Network is unreachable
+IPv6 only probable
+db.khydoutwzeuqhggvscfq.supabase.co has IPv6 address 2600:1f18:5b28:205:b01e:fe60:9c24:2d7e

@@ -1,0 +1,1 @@
+/root/Sebas-Nico-Clones/abyss/apps/api/node_modules/.bin/tsc

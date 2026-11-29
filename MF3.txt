@@ -1,0 +1,2 @@
+init=200
+nombre: vs20mmmelon | lineas: 20 | monedas: 10

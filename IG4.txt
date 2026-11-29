@@ -1,0 +1,13 @@
+68-    private readonly cfg: SessionServiceConfig,
+69-    private readonly logger: ModuleLogger,
+70-    private readonly now: () => Date = () => new Date(),
+71-  ) {}
+72-
+73-  async launch(input: LaunchInput): Promise<{ url: string; sessionId: string; token: string; expiresAt: Date }> {
+74-    const { game } = await this.catalog.assertPlayable(input.gameId, input.operatorId, input.market);
+75-    const adapter = this.adapters.get(game.providerId);
+76:    if (!adapter) throw hubError('GAME_UNAVAILABLE', 'Proveedor sin integración activa');
+77-    if (input.mode === 'demo' && !game.hasDemo) throw hubError('GAME_UNAVAILABLE', 'El juego no tiene modo demo');
+78-    if (input.mode === 'real' && !input.playerId) throw hubError('UNKNOWN_SESSION', 'Se requiere jugador autenticado');
+79-
+80-    const session = await this.createSession({

@@ -18,6 +18,16 @@ function cargarJuego(id) {
   const safe = String(id).replace(/[^a-z0-9-]/gi, '');
   if (cacheGames.has(safe)) return cacheGames.get(safe);
   const ruta = path.join(DIR_GAMES, safe, 'game.json');
+  // Auto-plantilla: si el juego del pool no tiene game.json, generamos uno
+  // determinista (igual entre reinicios) para que TODOS sean jugables.
+  if (!fs.existsSync(ruta)) {
+    try {
+      const generador = require('./generador');
+      const temas = ['frutas','egipcio','mar','dorado','perros'];
+      const tema = temas[[...safe].reduce((a,c)=>a+c.charCodeAt(0),0) % temas.length];
+      generador.base(safe, { nombre: safe, tema });
+    } catch (e) { return null; }
+  }
   if (!fs.existsSync(ruta)) return null;
   const g = JSON.parse(fs.readFileSync(ruta, 'utf8'));
   g.id = safe;

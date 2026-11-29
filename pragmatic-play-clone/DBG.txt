@@ -1,0 +1,2 @@
+DB-SCRIPT-OK
+psql NO instalado (lo instalo cuando llegue el string)

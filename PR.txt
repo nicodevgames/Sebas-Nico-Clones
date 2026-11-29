@@ -1,0 +1,7 @@
+bootstrapLib.ts
+migrations
+schema.prisma
+seed.ts
+seedLib.ts
+8:datasource db {
+10:  url      = env("DATABASE_URL")

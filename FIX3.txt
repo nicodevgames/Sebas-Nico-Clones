@@ -1,0 +1,3 @@
+columnas header: 17
+tuple tail sample: ('pragmatic-play-vs20nilefort','pragmatic ...
+now() triples: 233
