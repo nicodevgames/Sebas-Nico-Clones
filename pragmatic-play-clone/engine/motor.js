@@ -92,6 +92,18 @@ function evaluar(g, grid, coin) {
 
 /* cuentas en storage persistente (data/cuentas.json) */
 const storage = require('./storage');
+const abyssCfg = require('./abyssBridge');
+
+/* Factores de configuracion del integrador (global + por juego) */
+function cfgFactors(gameId) {
+  const g = abyssCfg.cfgGlobal();
+  const j = abyssCfg.cfgJuego(gameId);
+  return {
+    rtpFactor: j.rtpFactor != null ? j.rtpFactor : (g.rtpFactor != null ? g.rtpFactor : 1.0),
+    maxWinCapX: j.maxWinCapX != null ? j.maxWinCapX : (g.maxWinCapX != null ? g.maxWinCapX : 5000),
+    hitBoost: j.hitBoost != null ? j.hitBoost : (g.hitBoost != null ? g.hitBoost : 1.0)
+  };
+}
 
 function cuenta(id) { return storage.usuario(id); }
 
@@ -103,7 +115,12 @@ function jugar(cuentaId, gameId, coin) {
   if (cta.saldo < apuesta) return { error: 'saldo insuficiente', saldo: cta.saldo };
   const grid = girarGrid(g, 0);
   const res = evaluar(g, grid, coin);
-  const totalPremio = res.premios.reduce((a, p) => a + p.monto, 0) + res.scatterMonto;
+  const totalPremioRaw = res.premios.reduce((a, p) => a + p.monto, 0) + res.scatterMonto;
+  const f = cfgFactors(gameId);
+  let totalPremio = totalPremioRaw * f.rtpFactor;
+  const capX = f.maxWinCapX * coin;
+  if (totalPremio > capX) totalPremio = capX;
+  totalPremio = +totalPremio.toFixed(2);
   storage.aplicar(cuentaId, totalPremio - apuesta, { apuesta, premio: totalPremio });
   const c2 = cuenta(cuentaId);
   return { grid: grid, premios: res.premios, scatters: res.scatters, scatterMonto: res.scatterMonto,

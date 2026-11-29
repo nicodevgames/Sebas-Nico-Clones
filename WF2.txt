@@ -1,8 +1,0 @@
-ci.yml
-deploy.yml
-/root/Sebas-Nico-Clones/abyss/.github/workflows/ci.yml:61:      - run: npx prisma migrate deploy
-/root/Sebas-Nico-Clones/abyss/.github/workflows/deploy.yml:1:name: Deploy
-/root/Sebas-Nico-Clones/abyss/.github/workflows/deploy.yml:4:# DEPLOY_HOST / DEPLOY_USER / DEPLOY_SSH_KEY / DEPLOY_KNOWN_HOSTS, además despliega ese sha en el VPS.
-/root/Sebas-Nico-Clones/abyss/.github/workflows/deploy.yml:11:  group: deploy-${{ github.ref }}
-/root/Sebas-Nico-Clones/abyss/.github/workflows/deploy.yml:50:  deploy:
-/root/Sebas-Nico-Clones/abyss/.github/workflows/deploy.yml:60:      HOST: ${{ secrets.DEPLOY_HOST }}

@@ -352,6 +352,40 @@ app.get('/real', (req, res) => res.sendFile(path.join(__dirname, 'public', 'real
 app.get('/ticket/:gameId', (req, res) => res.sendFile(path.join(__dirname, 'public', 'ticket.html')));
 app.get('/ticket', (req, res) => res.sendFile(path.join(__dirname, 'public', 'ticket.html')));
 
+// ══════════ PANEL DEL INTEGRADOR — configuración total en caliente ══════════
+app.get('/admin-config', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin-config.html')));
+
+app.get('/api/admin/config', (req, res) => {
+  const games = storage.leer('seed_catalogo', []).map(s => {
+    const cfg = abyss.cfgJuego(s.id);
+    return { id: s.id, nombre: s.nombre, estado: s.estado,
+      rtpFactor: cfg.rtpFactor, maxWinCapX: cfg.maxWinCapX };
+  });
+  res.json({ global: abyss.cfgGlobal(), ticket: storage.leer('ticket_config', { girosDefault: 20, precioCOP: 2000, segundosPorGiro: 18 }), games });
+});
+
+app.post('/api/admin/config', (req, res) => {
+  const d = leerJson(req);
+  const nueva = { rtpFactor: +d.rtpFactor || 1, maxWinCapX: +d.maxWinCapX || 5000, hitBoost: +d.hitBoost || 1 };
+  abyss.guardarCfg('config_global.json', nueva);
+  res.json({ ok: true, global: nueva });
+});
+
+app.post('/api/admin/games/:id', (req, res) => {
+  const id = String(req.params.id).replace(/[^a-z0-9-]/gi, '');
+  const d = leerJson(req);
+  const nueva = Object.assign({}, abyss.cfgJuego(id));
+  if (d.rtpFactor != null && d.rtpFactor !== '') nueva.rtpFactor = +d.rtpFactor;
+  if (d.maxWinCapX != null && d.maxWinCapX !== '') nueva.maxWinCapX = +d.maxWinCapX;
+  if (d.activo != null) {
+    const seed = storage.leer('seed_catalogo', []);
+    const s = seed.find(x => x.id === id);
+    if (s) { s.estado = d.activo ? 'activo' : 'disabled'; storage.guardar('seed_catalogo', seed); }
+  }
+  abyss.guardarCfg('game_conf_' + id + '.json', nueva);
+  res.json({ ok: true, id, config: nueva });
+});
+
 // ══════════ LOBBY + JUEGOS ORIGINALES (cliente real de Pragmatic) ══════════
 // Catalogo DINAMICO: persistido en data/catalogo.json, editable por API.
 const DEFAULT_CATALOGO = [

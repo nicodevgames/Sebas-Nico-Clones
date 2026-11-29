@@ -8,6 +8,22 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
+/* CONFIG GLOBAL EN CALIENTE — el integrador controla RTP/cap/boost por juego y global */
+const DIR_CFG = path.join(__dirname, '..', 'data');
+function cfgGlobal() {
+  try { return JSON.parse(fs.readFileSync(path.join(DIR_CFG, 'config_global.json'), 'utf8')); }
+  catch (e) { return { rtpFactor: 1.0, maxWinCapX: 5000, hitBoost: 1.0 }; }
+}
+function cfgJuego(id) {
+  try { return JSON.parse(fs.readFileSync(path.join(DIR_CFG, 'game_conf_' + id + '.json'), 'utf8')); }
+  catch (e) { return {}; }
+}
+function guardarCfg(nombre, obj) {
+  fs.mkdirSync(DIR_CFG, { recursive: true });
+  fs.writeFileSync(path.join(DIR_CFG, nombre), JSON.stringify(obj, null, 2));
+}
+
+
 const ARCHIVO_CFG = path.join(__dirname, '..', 'data', 'abyss.json');
 function leerCfgDisco() {
   try { return JSON.parse(fs.readFileSync(ARCHIVO_CFG, 'utf8')); }
@@ -77,4 +93,4 @@ async function saldo(sessionToken) {
 
 function decimal(unidades) { return (Number(unidades) / 100).toFixed(2); }
 
-module.exports = { CFG, activo, aUnidades, decimal, walletCall, saldo, firmar, configurar };
+module.exports = { CFG, activo, aUnidades, decimal, walletCall, saldo, firmar, configurar, cfgGlobal, cfgJuego, guardarCfg };
