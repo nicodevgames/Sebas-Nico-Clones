@@ -57,7 +57,8 @@ const GOOG = '<script>window.goog=window.goog||{provide:function(){},require:fun
 
 // Cache de sesiones por juego: evita martillar openGame.do (nos rate-limita
 // con una pagina de error 200 sin Location). Cada destino vive ~8 minutos.
-const cacheSesiones = {}; // juego -> { destino, ts }
+const cacheSesiones = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname,'data','cache_sesiones.json'),'utf8')); } catch(e) { return {}; } })();
+setInterval(() => { try { fs.writeFileSync(path.join(__dirname,'data','cache_sesiones.json'), JSON.stringify(cacheSesiones)); } catch(e){} }, 60000).unref(); // persiste cada minuto
 const cooldownHasta = {}; // juego -> ts hasta el cual NO reintentar upstream
 
 const HOSTS = [
@@ -192,9 +193,33 @@ app.post('/api/harvest', async (req, res) => {
 // espejo de assets descargados (offline)
 app.use('/mirror', express.static(harvest.DIR_MIRROR, { maxAge: '7d' }));
 
+// ══════════ GS2C WALLET SERVER — endpoints del cliente Pragmatic espejado ══════════
+const gs2c = require('./engine/gs2c-wallet');
+app.use(express.urlencoded({ extended: true, limit: '200kb' }));
+
+// El cliente Pragmatic POSTea acá cada acción (doInit / doSpin / doCollect).
+// Traduce al ledger Abyss y responde en el formato que el cliente espera.
+app.post(['/gs2c/ge/v3/gameService','/ge/v3/gameService'], async (req, res) => {
+  const token = req.query.token || req.query.abyssToken || req.headers['x-abyss-token'] || '';
+  const gameId = req.query.gameId || req.query.symbol || 'vs20doghouse';
+  const coinDefault = parseFloat(req.query.coin) || 0.10;
+  try {
+    const r = await gs2c.manejarGameService(req.body || '', token, gameId, coinDefault);
+    res.json(r);
+  } catch (e) { res.status(502).json({ ok:false, error: e.message }); }
+});
+// Idem vía /pp/* (proxied)
+app.post(['/pp/gs2c/ge/v3/gameService','/pp/ge/v3/gameService'], async (req, res) => {
+  const token = req.query.token || req.headers['x-abyss-token'] || '';
+  const gameId = req.query.gameId || 'vs20doghouse';
+  try {
+    const r = await gs2c.manejarGameService(req.body || '', token, gameId, 0.10);
+    res.json(r);
+  } catch (e) { res.status(502).json({ ok:false, error: e.message }); }
+});
+
 // ══════════ MODO LITERAL: el cliente REAL de Pragmatic espejado con wallet nuestra ══════════
 const literal = require('./engine/literal-server');
-literal.literalRoutes(app, abyss, obtenerDestino);
 // Página de entrada al modo literal (usa el build original + wallet nuestra)
 app.get('/literal/:gameId', async (req, res) => {
   const gameId = String(req.params.gameId || 'vs20doghouse').replace(/[^a-z0-9-]/gi, '');
@@ -209,6 +234,7 @@ app.get('/caratulas.json', (req, res) => {
 
 // ══════════ PUENTE INFINITE ABYSS (dinero real, ledger seamless) ══════════
 const abyss = require('./engine/abyssBridge');
+literal.literalRoutes(app, abyss, obtenerDestino);
 function caratulas() {
   try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'engine', 'caratulas.json'), 'utf8')); }
   catch (e) { return {}; }
