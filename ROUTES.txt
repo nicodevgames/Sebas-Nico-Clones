@@ -1,5 +1,11 @@
-]633;E;for p in '/_svc/api/hub/v1/providers' '/api/hub/v1/providers' '/hub/v1/providers' '/api/providers';472a4765-f222-49cd-8932-cd8669d20b51]633;C/_svc/api/hub/v1/providers -> 404
-/api/hub/v1/providers -> 404
-/hub/v1/providers -> 404
-/api/providers -> 404
-<!DOCTYPE html><html lang="es" class="geistsans_7f4cc89-module__8gTW9a__variable geistmono_8f3b5159-module__M6AZyW__variable playfair_db118048-module__q1thGG__variable cinzel_afeea0d4-module__M_4xMW__
+352:app.get('/game/:gameId', (req, res) => res.sendFile(path.join(__dirname, 'public', 'game-literal.html')));
+363:app.get('/slot/:gameId', (req, res) => res.sendFile(path.join(__dirname, 'public', 'slot.html')));
+107:app.get('/api/games', (req, res) => res.json({ juegos: motor.listarJuegos() }));
+345:app.get('/real/:gameId', (req, res) => {
+352:app.get('/game/:gameId', (req, res) => res.sendFile(path.join(__dirname, 'public', 'game-literal.html')));
+353:app.get('/game', (req, res) => res.sendFile(path.join(__dirname, 'public', 'game-literal.html')));
+356:app.get('/ticket/:gameId', (req, res) => res.sendFile(path.join(__dirname, 'public', 'ticket.html')));
+359:app.get('/jugar-literal/:gameId', (req, res) => res.sendFile(path.join(__dirname, 'public', 'jugar-literal.html')));
+363:app.get('/slot/:gameId', (req, res) => res.sendFile(path.join(__dirname, 'public', 'slot.html')));
+364:app.get('/slot', (req, res) => res.sendFile(path.join(__dirname, 'public', 'slot.html')));
+734:app.get(/\/(game\/sounds|GUI_sounds)\.(ogg|mp3)$/, (req, res) => {

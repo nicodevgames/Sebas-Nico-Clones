@@ -349,8 +349,8 @@ app.get('/real/:gameId', (req, res) => {
 app.get('/real', (req, res) => res.sendFile(path.join(__dirname, 'public', 'real.html')));
 
 // Wrapper LITERAL limpio estilo casino (sin modal, sin config, sin nada) — como los rusos
-app.get('/game/:gameId', (req, res) => res.sendFile(path.join(__dirname, 'public', 'game-literal.html')));
-app.get('/game', (req, res) => res.sendFile(path.join(__dirname, 'public', 'game-literal.html')));
+app.get('/ppslot/:gameId', (req, res) => res.sendFile(path.join(__dirname, 'public', 'game-literal.html')));
+
 
 // Y también el runner del ticket
 app.get('/ticket/:gameId', (req, res) => res.sendFile(path.join(__dirname, 'public', 'ticket.html')));

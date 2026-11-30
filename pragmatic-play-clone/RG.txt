@@ -1,0 +1,2 @@
+route renombrada a /ppslot
+SYNTAX-OK
