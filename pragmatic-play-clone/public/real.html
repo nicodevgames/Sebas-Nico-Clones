@@ -34,7 +34,7 @@ header{text-align:center;padding:8px;color:#c9a06a;font-size:12px;letter-spacing
   <button id="spin" onclick="girar()">GIRAR</button>
 </div>
 <script>
-const __BASE=(location.pathname.includes('/real/')?location.pathname.split('/real/')[0]:'');const qs=new URLSearchParams(location.search);
+const __BASE=(location.pathname.split('/real/')[0]!='' && location.pathname.includes('/real/'))?location.pathname.split('/real/')[0]:'/pp';const qs=new URLSearchParams(location.search);
 const TOKEN=qs.get('token')||'';
 const GAME=(location.pathname.split('/real/')[1]||'vs20doghouse').replace(/[^a-z0-9-]/gi,'')||'vs20doghouse';
 let cfg=null,iCoin=3,ocupado=false;
