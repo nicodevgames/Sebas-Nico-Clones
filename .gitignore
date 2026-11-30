@@ -1,13 +1,4 @@
-/*.txt
+pragmatic-play-clone/games/*/
+pragmatic-play-clone/data/*
 abyss/
-nb*.log
-runs.json
-.seed*
-.pending
-DF.txt
-PP2.txt
-TSC2.txt
-TSR.txt
-.st*
-.zf
-cleanfinal*
+*.txt

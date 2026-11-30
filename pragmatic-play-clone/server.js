@@ -191,6 +191,16 @@ app.post('/api/harvest', async (req, res) => {
 
 // espejo de assets descargados (offline)
 app.use('/mirror', express.static(harvest.DIR_MIRROR, { maxAge: '7d' }));
+
+// ══════════ MODO LITERAL: el cliente REAL de Pragmatic espejado con wallet nuestra ══════════
+const literal = require('./engine/literal-server');
+literal.literalRoutes(app, abyss, obtenerDestino);
+// Página de entrada al modo literal (usa el build original + wallet nuestra)
+app.get('/literal/:gameId', async (req, res) => {
+  const gameId = String(req.params.gameId || 'vs20doghouse').replace(/[^a-z0-9-]/gi, '');
+  const qs = new URLSearchParams({ token: req.query.token || '', currency: req.query.currency || 'COP', playerId: req.query.playerId || '', operatorId: req.query.operatorId || '' }).toString();
+  res.redirect(`/lgl/${gameId}/page?${qs}`);
+});
 // caratulas oficiales (simbolo -> url de imagen real de Pragmatic)
 app.get('/caratulas.json', (req, res) => {
   try { res.sendFile(path.join(__dirname, 'engine', 'caratulas.json')); }
