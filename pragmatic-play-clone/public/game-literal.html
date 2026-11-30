@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>PP Slots</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.top{background:linear-gradient(90deg,#0f1a2e,#0a1220);padding:5px 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #1e3a5c;flex-wrap:wrap}
+.chip{background:#0d1626;border:1px solid #1e3a5c;border-radius:8px;padding:3px 10px;font-size:11px;display:flex;gap:5px;align-items:center}
+.chip b{color:#7fd6ff;font-size:13px}
+.chip span{color:#6a8aaa;font-size:8px;letter-spacing:1px;text-transform:uppercase}
+.titulo{font-weight:700;font-size:13px;color:#cfe4f7;flex:1;min-width:100px}
+.wrap{flex:1;position:relative;background:#000}
+iframe{width:100%;height:100%;border:0;display:block}
+</style></head><body>
+<div class=top>
+  <div class=titulo id=ttl>Cargando…</div>
+  <div class=chip><span>Saldo COP</span><b id=w>—</b></div>
+  <div class=chip><span>En juego</span><b id=c>—</b></div>
+  <button onclick="liquidar()" style="background:#0e7a3c;color:#fff;border:0;border-radius:6px;padding:4px 12px;font-size:11px;font-weight:700;cursor:pointer">💰 CONVERTIR</button>
+</div>
+<div class=wrap><iframe id=f allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe></div>
+<script>
+const qs=new URLSearchParams(location.search);
+const GAME=location.pathname.split('/').pop().replace(/[^a-z0-9-]/gi,'')||'vs20doghouse';
+const TOKEN=qs.get('token')||'';
+const CUR=qs.get('currency')||'COP';
+const OP=qs.get('operatorId')||'';
+const PID=qs.get('playerId')||'';
+let started=0;
+const $=i=>document.getElementById(i);
+const fmt=n=>Number(n).toLocaleString('es-CO',{maximumFractionDigits:0});
+
+async function updWallet(){
+  if(!TOKEN)return;
+  try{const r=await(await fetch(BASE+'/api/abyss/saldo-directo',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:TOKEN})})).json();
+    if(r.saldo!=null)$('w').textContent=CUR+' '+fmt(r.saldo);
+  }catch(e){}
+}
+const BASE=location.pathname.includes('/pp/')?'/pp':'';
+async function init(){
+  try{const cfg=await(await fetch(BASE+'/api/'+GAME+'/init')).json();if(cfg.nombre)$('ttl').textContent=cfg.nombre;}catch(e){}
+  updWallet();setInterval(updWallet,15000);
+  try{const emb=await(await fetch(BASE+'/api/embed-url?game='+GAME)).json();$('f').src=emb.url;}catch(e){$('ttl').textContent='Error: '+e.message}
+}
+async function liquidar(){
+  const final=parseFloat(prompt('💵 Tu saldo FINAL del juego (créditos):')||'0');
+  if(!final&&final!==0)return;
+  const r=await(await fetch(BASE+'/api/conversion/sesion',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:TOKEN,gameId:GAME,creditsInicio:started||100000,creditsFinal:final})})).json();
+  if(r.error){alert(r.error);return}
+  const dif=r.copEquivalentes;
+  alert((dif>=0?'✅ Ganancia: +':'📉 Pérdida: ')+CUR+' '+Math.abs(dif).toLocaleString('es-CO')+'\nNueva wallet: '+(r.saldoFinal?CUR+' '+fmt(r.saldoFinal):'recargá el lobby'));
+  updWallet();
+}
+init();
+</script></body></html>

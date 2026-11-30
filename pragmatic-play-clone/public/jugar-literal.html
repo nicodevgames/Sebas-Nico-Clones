@@ -41,7 +41,7 @@ label{color:#c9a06a;font-size:10px;display:block;margin:6px 0 2px;text-align:lef
   <div class="panel"><b id="diferencial">±0</b><span>DIFERENCIAL SESIÓN</span></div>
   <div class="banner" id="banner"></div>
 </div>
-<div class="modal ver" id="setupModal">
+<div class="modal" id="setupModal">
   <h2>🎰 <span id="mTitle">Jugar</span></h2>
   <p>Vas a jugar el <b>juego oficial de Pragmatic Play</b>. Al terminar, tu<br>diferencial de créditos se convierte a <b>COP reales</b> en tu wallet.</p>
   <div style="width:min(380px,90vw)">
@@ -112,6 +112,7 @@ function liquidarFinal(){
 }
 function salir(){ location.href=BASE+'/lobby-volver'; }
 init();
+if(AUTO)cerrarModalYJugar();
 // periodically sync credit display from input
 setInterval(()=>{const f=+$('final').value;if(f)$('creditos').textContent=fmt(f)},3000);
 </script></body></html>
