@@ -66,7 +66,16 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar) {
       const prefix = base.slice('demogamesfree.pragmaticplay.net/'.length);
       if (rest.startsWith(prefix)) {
         const f = path.join(MIRROR, base, rest.slice(prefix.length));
-        if (fs.existsSync(f) && fs.statSync(f).isFile()) return res.sendFile(f);
+        if (fs.existsSync(f) && fs.statSync(f).isFile()) {
+          const ext = path.extname(f);
+          if (ext === '.js' || ext === '.css') {
+            // mismo parche de rutas que el proxy transparente
+            const txt = fs.readFileSync(f, 'utf8').replace(/(["'])\/gs2c\//g, '$1up/gs2c/');
+            res.set('content-type', ext === '.js' ? 'application/javascript; charset=utf-8' : 'text/css; charset=utf-8');
+            return res.send(txt);
+          }
+          return res.sendFile(f);
+        }
       }
     }
     // proxy transparente — mapeo por caso explícito
@@ -90,25 +99,34 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar) {
       fwd.referer = fwd.referer || (UPSTREAM + '/');
       const r = await fetch(up, { headers: fwd });
       if (!r.ok) return res.status(r.status).end();
-      res.set('content-type', r.headers.get('content-type')||'application/octet-stream');
-      res.send(Buffer.from(await r.arrayBuffer()));
+      const tipo = r.headers.get('content-type') || 'application/octet-stream';
+      res.set('content-type', tipo);
+      let buf = Buffer.from(await r.arrayBuffer());
+      // Parche: los JS/CSS de Pragmatic construyen rutas root-relative ('/gs2c/...')
+      // que rompen bajo prefijo de montaje. Las volvemos relativas al doc.
+      if (/javascript|text\/css/.test(tipo)) {
+        const txt = buf.toString('utf8').replace(/(["'])\/gs2c\//g, '$1up/gs2c/');
+        buf = Buffer.from(txt);
+      }
+      return res.send(buf);
     } catch(e) { res.status(502).end(); }
   });
 
   // ---- Página del juego: reescritura de URL absolutas a /ppg/ ----
   app.get('/ppg/:gameId/page', async (req, res) => {
     const gameId = req.params.gameId;
+    // Base RELATIVA al directorio de la página (…/ppg/<id>/page → up/gs2c/…).
+    // Funciona con cualquier prefijo de montaje (/pp, /, /juegos) sin conocerlo.
+    const B = 'up';
     try {
       const destino = await obtenerDestino(gameId, req);
       const html = await (await fetch(destino)).text();
       const rew = html
-        .split(UPSTREAM).join(`/ppg/${gameId}/up`)
-        .replace(/src="\/gs2c\/common\/v3\/games-html5\/games\/vs\//g, `src="/ppg/${gameId}/up/gs2c/common/v3/games-html5/games/vs/`)
-        .replace(/href="\/gs2c\/common\/v3\/games-html5\/games\/vs\//g, `href="/ppg/${gameId}/up/gs2c/common/v3/games-html5/games/vs/`)
-        .replace(/src="\/gs2c\/common\/js\//g, `src="/ppg/${gameId}/up/gs2c/common/js/`)
-        .replace(/src="\/gs2c\/common\/v3\/games-html5\/operator_logos\//g, `src="/ppg/${gameId}/up/gs2c/common/v3/games-html5/operator_logos/`)
-        .replace(/src="\/gs2c\//g, `src="/ppg/${gameId}/up/gs2c/`)
-        .replace(/href="\/gs2c\//g, `href="/ppg/${gameId}/up/gs2c/`);
+        .split(UPSTREAM).join(B)
+        .replace(/src="\/gs2c\//g, `src="${B}/gs2c/`)
+        .replace(/href="\/gs2c\//g, `href="${B}/gs2c/`)
+        .replace(/'(\/gs2c\/)/g, `'${B}/gs2c/`)
+        .replace(/"(\/gs2c\/)/g, `"${B}/gs2c/`);
       res.type('html').send(rew);
     } catch (e) {
       // Mesa preparándose: subimos prioridad del juego y devolvemos loader elegante
