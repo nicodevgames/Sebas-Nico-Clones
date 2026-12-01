@@ -803,7 +803,10 @@ app.use(async (req, res) => {
       await abrirSesion(mMgc ? mMgc[1] : 'vs20doghouse');
     }
     const tieneMgc = /[?&]mgckey=[^&]+/.test(req.originalUrl);
-    const destino = tieneMgc ? req.originalUrl : req.originalUrl + (req.originalUrl.includes('?') ? '&' : '?') + 'mgckey=' + encodeURIComponent(sesion.mgckey);
+    // Normalizar ruta upstream: el navegador trabaja bajo /ppg/<id>/(up/)<rutaReal>;
+    // Pragmatic espera solo <rutaReal> (/gs2c/...). Sin esto: 404 en POST (stats.do, etc.)
+    const rutaUp = req.originalUrl.replace(/^\/ppg\/[^/]+\/(?:up\/)?/, '/');
+    const destino = tieneMgc ? rutaUp : rutaUp + (rutaUp.includes('?') ? '&' : '?') + 'mgckey=' + encodeURIComponent(sesion.mgckey);
     const r = await fetch(DEMO + destino, opciones);
 
     console.log('   ->', r.status, r.headers.get('content-length'), r.headers.get('content-type'));
@@ -813,7 +816,7 @@ app.use(async (req, res) => {
     if (r.status >= 500) {
       const mMgc2 = /(vs[a-z0-9]+)/i.exec(req.originalUrl + (Buffer.isBuffer(req.body) ? req.body.toString() : ''));
       await abrirSesion(mMgc2 ? mMgc2[1] : 'vs20doghouse');
-      const destino2 = /[?&]mgckey=/.test(req.originalUrl) ? req.originalUrl : req.originalUrl + (req.originalUrl.includes('?') ? '&' : '?') + 'mgckey=' + encodeURIComponent(sesion.mgckey);
+      const destino2 = /[?&]mgckey=/.test(rutaUp) ? rutaUp : rutaUp + (rutaUp.includes('?') ? '&' : '?') + 'mgckey=' + encodeURIComponent(sesion.mgckey);
       const r2 = await fetch(DEMO + destino2, opciones);
       console.log('   (reintento) ->', r2.status);
       return enviarRespuesta(r2, res);
