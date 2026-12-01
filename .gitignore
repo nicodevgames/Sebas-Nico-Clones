@@ -3,3 +3,4 @@ pragmatic-play-clone/data/*
 abyss/
 *.txt
 .st
+pragmatic-play-clone/data/seed_catalogo.json
