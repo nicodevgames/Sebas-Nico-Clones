@@ -238,7 +238,10 @@ app.get('/caratulas.json', (req, res) => {
 
 // ══════════ PUENTE INFINITE ABYSS (dinero real, ledger seamless) ══════════
 const abyss = require('./engine/abyssBridge');
-literal.literalRoutes(app, abyss, obtenerDestino);
+literal.literalRoutes(app, abyss, obtenerDestino, (id) => {
+  const i = CATALOGO.findIndex(c => c.id === id);
+  if (i > 0) { const [x] = CATALOGO.splice(i, 1); CATALOGO.unshift(x); }
+});
 function caratulas() {
   try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'engine', 'caratulas.json'), 'utf8')); }
   catch (e) { return {}; }
@@ -714,7 +717,7 @@ setInterval(() => {
   obtenerDestino(j.id, { headers: {} })
     .then(() => console.log('[precalentar] sesion lista:', j.id))
     .catch(() => { /* reintenta en el proximo ciclo */ });
-}, 45000).unref();
+}, 15000).unref();
 setInterval(() => { indicePrecalentar = 0; }, PRECALENTAR_CADA_MS).unref();
 
 // ══════════ MODO REFERENCIA DEMO (opcional, ?origen=demo) ══════════

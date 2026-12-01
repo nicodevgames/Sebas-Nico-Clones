@@ -13,7 +13,7 @@ const UPSTREAM = 'https://demogamesfree.pragmaticplay.net';
  * Middlewares + rutas del modo literal.
  * Se registran ANTES que el fallback 404 de Express.
  */
-function literalRoutes(app, abyss, obtenerDestino) {
+function literalRoutes(app, abyss, obtenerDestino, priorizar) {
 
   // ---- MONEY BRIDGE: intercepta SIEMPRE gameService bajo /ppg/ ----
   app.post(/\/ppg\/[^/]+\/(up\/)?gs2c\/ge\/v[34]\/gameService/, async (req, res) => {
@@ -110,7 +110,33 @@ function literalRoutes(app, abyss, obtenerDestino) {
         .replace(/src="\/gs2c\//g, `src="/ppg/${gameId}/up/gs2c/`)
         .replace(/href="\/gs2c\//g, `href="/ppg/${gameId}/up/gs2c/`);
       res.type('html').send(rew);
-    } catch (e) { res.status(502).send('error: '+e.message); }
+    } catch (e) {
+      // Mesa preparándose: subimos prioridad del juego y devolvemos loader elegante
+      try { if (priorizar) priorizar(gameId); } catch(_) {}
+      const r = parseInt(req.query.r || '0', 10) + 1;
+      const maxR = 6;
+      const bar = '█'.repeat(Math.min(r, maxR)) + '░'.repeat(maxR - Math.min(r, maxR));
+      const fb = r >= maxR
+        ? `<a class="btn" href="javascript:location.reload()">Reintentar</a><a class="btn alt" href="/pp/slot/${gameId}">Modo rápido</a>`
+        : '';
+      res.status(200).type('html').send(`<!doctype html><html lang="es"><head><meta charset="utf-8">${r < maxR ? `<meta http-equiv="refresh" content="9">` : ''}
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cargando mesa…</title><style>
+body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#171230,#0b0820);color:#eee;font-family:Georgia,serif;text-align:center}
+.card{background:#221a44;border:1px solid #6d5ae0;border-radius:18px;padding:38px 44px;box-shadow:0 0 40px #00000088;max-width:420px}
+.logo{letter-spacing:.35em;color:#ffd75e;font-size:12px;margin-bottom:14px}
+.spin{width:54px;height:54px;border:4px solid #ffffff22;border-top-color:#ffd75e;border-radius:50%;animation:g 1s linear infinite;margin:18px auto}
+@keyframes g{to{transform:rotate(360deg)}}
+.bar{font-size:18px;color:#8f7bff;letter-spacing:2px}
+.btn{display:inline-block;margin:16px 8px 0;padding:12px 26px;border-radius:999px;background:#ffd75e;color:#231a10;font-weight:bold;text-decoration:none;border:1px solid #caa63c}
+.btn.alt{background:transparent;color:#cfc4ff;border-color:#6d5ae0}
+small{display:block;margin-top:14px;color:#8887a8}
+</style></head><body><div class="card"><div class="logo">PP SLOTS · CASINO</div>
+<div class="spin"></div>
+<h2 style="margin:6px 0 10px;font-weight:normal">Preparando tu mesa…</h2>
+<div class="bar">${bar}</div>
+${fb}<small>${gameId} · intento ${r}/${maxR}</small></div></body></html>`);
+    }
   });
 
   // ---- Wrappers placeholders (compatibilidad) ----
