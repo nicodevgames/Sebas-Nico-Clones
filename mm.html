@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jugar — PP Slots x Infinite Abyss</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.top{background:linear-gradient(90deg,#1d1508,#0d0803);border-bottom:2px solid #6b3f1d;padding:8px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.chip{background:#1d1508;border:1px solid #4a3010;border-radius:10px;padding:4px 12px}
+.chip b{color:#ffd66e;display:block;font-size:15px}
+.chip span{color:#a88;font-size:9px;letter-spacing:1px}
+.title{flex:1;font-weight:700;color:#ffd66e;font-size:16px;min-width:140px}
+.back{background:#5c2a2a;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.main{flex:1;position:relative;background:#000}
+iframe{width:100%;height:100%;border:0;display:block}
+.panel{position:absolute;top:8px;left:10px;background:#000d;border:1px solid #f6a91d;border-radius:12px;padding:8px 14px;z-index:10;font-size:12px}
+.panel b{color:#ffd66e;font-size:15px;display:block}
+.panel span{color:#9a7c4a;font-size:9px;letter-spacing:1px}
+.banner{position:absolute;bottom:0;left:0;right:0;background:#000e;color:#8fdc7a;text-align:center;padding:6px;font-size:12px;font-weight:600;display:none;z-index:10;border-top:1px solid #f6a91d}
+.banner.ver{display:block}
+.modal{position:absolute;inset:0;background:#000e;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
+.modal.ver{display:flex}
+.modal h2{color:#ffd66e;font-size:24px}
+.modal p{color:#c9a06a;max-width:440px;font-size:14px;line-height:1.5}
+.modal b{color:#8fdc7a}
+.btn{background:linear-gradient(#ffc94a,#e8960f);color:#3a2400;border:0;border-radius:12px;padding:12px 24px;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #8a5406}
+.btn:active{transform:translateY(2px)}
+.btn.gray{background:#3a2a15;color:#c9a06a;box-shadow:none}
+input{background:#0d0803;border:1px solid #4a3010;color:#fff;border-radius:8px;padding:8px 12px;font-size:13px;width:100%}
+label{color:#c9a06a;font-size:10px;display:block;margin:6px 0 2px;text-align:left}
+</style></head><body>
+<div class="top">
+  <button class="back" onclick="salir()">←</button>
+  <div class="title" id="titulo">…</div>
+  <div class="chip"><b id="creditos">—</b><span>CRÉDITOS DEMO</span></div>
+  <div class="chip"><b id="wallet">—</b><span>SALDO COP</span></div>
+  <div class="chip"><b id="ratio">—</b><span>CONVERSIÓN</span></div>
+</div>
+<div class="main">
+  <iframe id="game" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
+  <div class="panel"><b id="diferencial">±0</b><span>DIFERENCIAL SESIÓN</span></div>
+  <div class="banner" id="banner"></div>
+</div>
+<div class="modal" id="setupModal">
+  <h2>🎰 <span id="mTitle">Jugar</span></h2>
+  <p>Vas a jugar el <b>juego oficial de Pragmatic Play</b>. Al terminar, tu<br>diferencial de créditos se convierte a <b>COP reales</b> en tu wallet.</p>
+  <div style="width:min(380px,90vw)">
+    <label>Tu saldo inicial en el juego (créditos demo — apuntalo del juego):</label>
+    <input type=number id=inicial value=100000>
+    <label>Tu saldo final al salir (lo volvés a ingresar):</label>
+    <input type=number id=final value=100000>
+  </div>
+  <div style="display:flex;gap:10px">
+    <button class=btn onclick="cerrarModalYJugar()">▶ JUGAR</button>
+    <button class="btn gray" onclick="liquidarNow()">💱 Liquidar ahora</button>
+  </div>
+  <div class=small id=convInfo></div>
+</div>
+<div class="modal" id="endModal">
+  <h2>💱 Liquidar sesión</h2>
+  <p id="endTxt"></p>
+  <div style="width:min(380px,90vw)">
+    <label>Ingresá tu SALDO FINAL del juego (créditos demo):</label>
+    <input type=number id=fin2>
+  </div>
+  <button class=btn onclick="liquidarFinal()">✅ CONVERTIR A COP</button>
+  <button class="btn gray" onclick="document.getElementById('endModal').classList.remove('ver')">Seguir jugando</button>
+</div>
+<script>
+const GAME=(location.pathname.split('/').pop()||'vs20doghouse').replace(/[^a-z0-9-]/gi,'');
+const TOKEN=new URLSearchParams(location.search).get('token')||'';
+const BASE=location.pathname.includes('/pp/')?'/pp':'';
+let cfg=null,creditsIni=0;
+const $=i=>document.getElementById(i);
+const fmt=n=>Number(n).toLocaleString('es-CO',{maximumFractionDigits:2});
+
+async function init(){
+  try{cfg=await(await fetch(BASE+'/api/'+GAME+'/init')).json();$('titulo').textContent=cfg.nombre||GAME;}catch(e){}
+  const conv=await(await fetch(BASE+'/api/conversion/ratio')).json();
+  $('convInfo').innerHTML='Ratio actual: <b>'+conv.creditsPorCOP+'</b> créditos demo = <b>$100 COP</b> · Ticket demo inicial: '+conv.ticketInicial;
+  paintConv(conv);
+}
+function paintConv(c){$('ratio').textContent=c.creditsPorCOP+'cr/$1'}
+async function cargarEmbed(){
+  try{
+    const emb=await(await fetch(BASE+'/api/embed-url?game='+GAME)).json();
+    if(emb.url){ $('game').src=emb.url; }
+  }catch(e){}
+}
+function cerrarModalYJugar(){
+  creditsIni=+$('inicial').value||0;
+  $('creditos').textContent=fmt(creditsIni);
+  $('setupModal').classList.remove('ver');
+  cargarEmbed();
+}
+async function liquidarNow(){
+  const f=+$('final').value||+$('inicial').value||0;
+  const r=await(await fetch(BASE+'/api/conversion/sesion',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token:TOKEN,gameId:GAME,creditsInicio:creditsIni,creditsFinal:f})})).json();
+  if(r.error){alert(r.error);return}
+  const diff=r.diffCredits;
+  const banner=$('banner');
+  banner.textContent=(diff>=0?'▲ GANANCIA: +$':'▼ PÉRDIDA: $')+Math.abs(diff>=0?r.copEquivalentes:Math.abs(r.copEquivalentes))+' COP — WALLET: '+((r.saldoFinal)?'$'+fmt(r.saldoFinal):'consultá tu lobby');
+  banner.classList.add('ver');
+  $('diferencial').textContent=(diff>=0?'+':'')+diff;
+  if(r.saldoFinal)$('wallet').textContent=fmt(r.saldoFinal);
+  setTimeout(()=>banner.classList.remove('ver'),6000);
+  $('endModal').classList.remove('ver');
+}
+function liquidarFinal(){
+  $('fin2')&&($('final').value=$('fin2').value);
+  liquidarNow();
+}
+function salir(){ location.href='https://infinite-abyss.com/lobby'; }
+init();
+if(AUTO)cerrarModalYJugar();
+// periodically sync credit display from input
+setInterval(()=>{const f=+$('final').value;if(f)$('creditos').textContent=fmt(f)},3000);
+</script></body></html>

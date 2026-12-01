@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Error><Code>NoSuchKey</Code><Message>The specified key does not exist.</Message><Key>up/gs2c/common/v3/games-html5/games/vs/vs20mmmelon/desktop/bootstrap.js</Key><RequestId>CYH8R7HC1Z5E4PCP</RequestId><HostId>zbjCpoNofXKUTh7oH3qn+MEFqj8zEaDflsGQJb0FbmXOdhkCcsygz1w6TZhi6p+4UQqUC/Mc6lw=</HostId></Error>
