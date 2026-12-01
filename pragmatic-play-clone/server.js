@@ -196,6 +196,10 @@ app.use('/mirror', express.static(harvest.DIR_MIRROR, { maxAge: '7d' }));
 // ══════════ GS2C WALLET SERVER — endpoints del cliente Pragmatic espejado ══════════
 const gs2c = require('./engine/gs2c-wallet');
 app.use(express.urlencoded({ extended: true, limit: '200kb' }));
+// Preservar raw body para firmas HMAC y bridges que lo necesiten
+app.use((req,res,next) => { if (req.body && typeof req.body === 'object' && Object.keys(req.body).length) {
+  req.rawBody = Object.entries(req.body).map(([k,v])=>encodeURIComponent(k)+'='+encodeURIComponent(v)).join('&');
+} next(); });
 
 // El cliente Pragmatic POSTea acá cada acción (doInit / doSpin / doCollect).
 // Traduce al ledger Abyss y responde en el formato que el cliente espera.
@@ -224,7 +228,7 @@ const literal = require('./engine/literal-server');
 app.get('/literal/:gameId', async (req, res) => {
   const gameId = String(req.params.gameId || 'vs20doghouse').replace(/[^a-z0-9-]/gi, '');
   const qs = new URLSearchParams({ token: req.query.token || '', currency: req.query.currency || 'COP', playerId: req.query.playerId || '', operatorId: req.query.operatorId || '' }).toString();
-  res.redirect(`/lgl/${gameId}/page?${qs}`);
+  res.redirect(`/ppg/${gameId}/page?${qs}`);
 });
 // caratulas oficiales (simbolo -> url de imagen real de Pragmatic)
 app.get('/caratulas.json', (req, res) => {

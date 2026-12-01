@@ -15,12 +15,19 @@ const UPSTREAM = 'https://demogamesfree.pragmaticplay.net';
  */
 function literalRoutes(app, abyss, obtenerDestino) {
 
-  // ---- MONEY BRIDGE: intercepta SIEMPRE gameService bajo /lgl/ ----
-  app.post(/\/lgl\/[^/]+\/(up\/)?gs2c\/ge\/v[34]\/gameService/, async (req, res) => {
+  // ---- MONEY BRIDGE: intercepta SIEMPRE gameService bajo /ppg/ ----
+  app.post(/\/ppg\/[^/]+\/(up\/)?gs2c\/ge\/v[34]\/gameService/, async (req, res) => {
     try {
-      const gameId = (req.originalUrl.match(/\/lgl\/([^/]+)\//) || [])[1] || 'vs20doghouse';
+      const gameId = (req.originalUrl.match(/\/ppg\/([^/]+)\//) || [])[1] || 'vs20doghouse';
       const abyssToken = req.query.token || req.headers['x-abyss-token'] || '';
       const formBody = {};
+      if (typeof req.rawBody === 'string') {
+        for (const pair of req.rawBody.split('&')) {
+          const i = pair.indexOf('=');
+          if (i<0) continue;
+          formBody[decodeURIComponent(pair.slice(0,i))] = decodeURIComponent(pair.slice(i+1).replace(/\+/g,' '));
+        }
+      }
       if (typeof req.body === 'object' && !Buffer.isBuffer(req.body)) Object.assign(formBody, req.body);
       const rutaGS = UPSTREAM + '/gs2c/ge/v3/gameService';
       const bridged = await gs2cBridge.proxyGameService({
@@ -39,8 +46,9 @@ function literalRoutes(app, abyss, obtenerDestino) {
   });
 
   // ---- Assets: proxy transparente (local mirror primero) ----
-  app.use('/lgl/', async (req, res, next) => {
+  app.use('/ppg/', async (req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    if (/\/page(\?|$)/.test(req.path)) return next(); // la página tiene su propio handler
     const seg = req.path.split('/');
     if (seg.length < 3) return next();
     const gameId = seg[2];
@@ -71,27 +79,27 @@ function literalRoutes(app, abyss, obtenerDestino) {
     } catch(e) { res.status(502).end(); }
   });
 
-  // ---- Página del juego: reescritura de URL absolutas a /lgl/ ----
-  app.get('/lgl/:gameId/page', async (req, res) => {
+  // ---- Página del juego: reescritura de URL absolutas a /ppg/ ----
+  app.get('/ppg/:gameId/page', async (req, res) => {
     const gameId = req.params.gameId;
     try {
       const destino = await obtenerDestino(gameId, req);
       const html = await (await fetch(destino)).text();
       const rew = html
-        .split(UPSTREAM).join(`/lgl/${gameId}/up`)
-        .replace(/src="\/gs2c\/common\/v3\/games-html5\/games\/vs\//g, `src="/lgl/${gameId}/up/gs2c/common/v3/games-html5/games/vs/`)
-        .replace(/href="\/gs2c\/common\/v3\/games-html5\/games\/vs\//g, `href="/lgl/${gameId}/up/gs2c/common/v3/games-html5/games/vs/`)
-        .replace(/src="\/gs2c\/common\/js\//g, `src="/lgl/${gameId}/up/gs2c/common/js/`)
-        .replace(/src="\/gs2c\/common\/v3\/games-html5\/operator_logos\//g, `src="/lgl/${gameId}/up/gs2c/common/v3/games-html5/operator_logos/`)
-        .replace(/src="\/gs2c\//g, `src="/lgl/${gameId}/up/gs2c/`)
-        .replace(/href="\/gs2c\//g, `href="/lgl/${gameId}/up/gs2c/`);
+        .split(UPSTREAM).join(`/ppg/${gameId}/up`)
+        .replace(/src="\/gs2c\/common\/v3\/games-html5\/games\/vs\//g, `src="/ppg/${gameId}/up/gs2c/common/v3/games-html5/games/vs/`)
+        .replace(/href="\/gs2c\/common\/v3\/games-html5\/games\/vs\//g, `href="/ppg/${gameId}/up/gs2c/common/v3/games-html5/games/vs/`)
+        .replace(/src="\/gs2c\/common\/js\//g, `src="/ppg/${gameId}/up/gs2c/common/js/`)
+        .replace(/src="\/gs2c\/common\/v3\/games-html5\/operator_logos\//g, `src="/ppg/${gameId}/up/gs2c/common/v3/games-html5/operator_logos/`)
+        .replace(/src="\/gs2c\//g, `src="/ppg/${gameId}/up/gs2c/`)
+        .replace(/href="\/gs2c\//g, `href="/ppg/${gameId}/up/gs2c/`);
       res.type('html').send(rew);
     } catch (e) { res.status(502).send('error: '+e.message); }
   });
 
   // ---- Wrappers placeholders (compatibilidad) ----
-  app.get('/lgl/:gameId/frame', (req,res)=>res.send('<html><body style=margin:0></body></html>'));
-  app.get('/lgl/:gameId/inline', (req,res)=>res.send('<html><body></body></html>'));
+  app.get('/ppg/:gameId/frame', (req,res)=>res.send('<html><body style=margin:0></body></html>'));
+  app.get('/ppg/:gameId/inline', (req,res)=>res.send('<html><body></body></html>'));
 }
 
 module.exports = { literalRoutes, LIVE_URL: UPSTREAM + '/gs2c/html5Game.do', MIRROR };
