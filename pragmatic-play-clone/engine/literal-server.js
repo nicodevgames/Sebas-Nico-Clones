@@ -69,10 +69,26 @@ function literalRoutes(app, abyss, obtenerDestino) {
         if (fs.existsSync(f) && fs.statSync(f).isFile()) return res.sendFile(f);
       }
     }
-    // proxy transparente
+    // proxy transparente — mapeo por caso explícito
+    let up = UPSTREAM;
+    if (rest.startsWith('gs2/common/v3/games-html5/games/vs/')) up += '/gs2c/common/v3/games-html5/games/vs/' + rest.slice('gs2/common/v3/games-html5/games/vs/'.length);
+    else if (rest.startsWith('gs2/common/js/')) up += '/gs2c/common/js/' + rest.slice('gs2/common/js/'.length);
+    else if (rest.startsWith('gs2/common/v3/games-html5/operator_logos/')) up += '/gs2c/common/v3/games-html5/operator_logos/' + rest.slice('gs2/common/v3/games-html5/operator_logos/'.length);
+    else if (rest.startsWith('gs2/')) up += '/gs2c/' + rest.slice(4);
+    else if (rest.startsWith('gs/vs/')) up += '/gs2c/common/v3/games-html5/games/vs/' + rest.slice(6);
+    else if (rest.startsWith('gs2c/')) up += '/gs2c/' + rest.slice(5);
+    else if (rest.startsWith('cj/')) up += '/gs2c/common/js/' + rest.slice(3);
+    else if (rest.startsWith('logo/')) up += '/gs2c/common/v3/games-html5/operator_logos/' + rest.slice(5);
+    else if (rest.startsWith('up/')) up += '/gs2c/' + rest.slice(3);
+    else if (rest.startsWith('root/')) up += '/gs2c/' + rest.slice(5);
     try {
-      const up = UPSTREAM + '/gs2c/' + rest.replace(/^(gs2c\/|gs\/vs\/|cj\/|up\/|root\/|logo\/)/, (m)=>m==='cj/'?'common/js/':(m==='up/'||m==='root/')?'':(m==='logo/'?'common/v3/games-html5/operator_logos/':(m==='gs/vs/'?'common/v3/games-html5/games/vs/':'gs2c/')));
-      const r = await fetch(up, { headers: { 'user-agent':'Mozilla/5.0 Chrome/126.0' } });
+      const fwd = {};
+      for (const hh of ['referer','user-agent','accept','accept-language']) {
+        const v = req.headers[hh];
+        if (v) fwd[hh] = Array.isArray(v) ? v[0] : v;
+      }
+      fwd.referer = fwd.referer || (UPSTREAM + '/');
+      const r = await fetch(up, { headers: fwd });
       if (!r.ok) return res.status(r.status).end();
       res.set('content-type', r.headers.get('content-type')||'application/octet-stream');
       res.send(Buffer.from(await r.arrayBuffer()));
