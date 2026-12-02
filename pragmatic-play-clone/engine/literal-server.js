@@ -20,6 +20,9 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
   // Debe declararse ANTES del handler bridge que lo consulta.
   const SK_STORAGE = {};
 
+  /* dict de sesiones del server (para invalidar destinos muertos) */
+  function cacheSesionesDict() { return (typeof H.cacheSesiones === 'function') ? H.cacheSesiones() : {}; }
+
   // ---- MONEY BRIDGE: intercepta SIEMPRE gameService bajo /ppg/ ----
   app.post(/\/ppg\/[^/]+\/(up\/)?gs2c\/ge\/v[34]\/gameService/, async (req, res) => {
     try {
@@ -139,27 +142,89 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
     try {
       const destino = await obtenerDestino(gameId, req);
       const jarPg = typeof H.cookiePara === 'function' ? H.cookiePara(gameId) : '';
-      const html = await (await fetch(destino, { headers: Object.assign({ 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', referer: UPSTREAM + '/' }, jarPg ? { cookie: jarPg } : {}) })).text();
+      const cabecerasUp = Object.assign({ 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', referer: UPSTREAM + '/' }, jarPg ? { cookie: jarPg } : {});
+      let html = await (await fetch(destino, { headers: cabecerasUp })).text();
+      // Sesion muerta: upstream responde pagina "unlogged" (sin gameConfig).
+      // Invalidamos el cache del juego y reabrimos sesion una vez.
+      if (!/gameConfig: '/.test(html)) {
+        try { delete cacheSesionesDict()[gameId]; } catch (e) {}
+        const destino2 = await obtenerDestino(gameId, req);
+        html = await (await fetch(destino2, { headers: cabecerasUp })).text();
+      }
       // Extraer el gameConfig embebido y guardar sessionKey/mgckey para el bridge
+      let cfgInject = '';
+      let mgrInject = '';
       const mcg = /gameConfig: '([\s\S]*?)'/.exec(html);
       if (mcg) {
         try {
           const cfgObj = JSON.parse(mcg[1]);
           if (cfgObj.mgckey) SK_STORAGE[gameId] = { mgckey: cfgObj.mgckey, sessionKeyV2: cfgObj.sessionKeyV2 || [], ts: Date.now() };
+          // ── MANAGER OFICIAL (semántica exacta de parseOnlineConfig) ─────
+          // El parser del boot EXIGE urls absolutas (gameService.split('//')
+          // .substring) y reescribe 'up/gs2c/' internamente. Por eso pasamos
+          // el gameConfig VERBATIM de upstream y solo apuntamos gameService/
+          // statisticsURL a NUESTROS endpoints absolutos (wallet→bridge).
+          // El root de assets lo fija UHT_CONFIG.GAME_URL (precargado arriba,
+          // relativo up/...desktop/) vía gameConfig["GAME_URL"].
+          const PUB = process.env.PUBLIC_PP_BASE || 'https://infinite-abyss.com/pp';
+          const cfgWeb = Object.assign({}, cfgObj, {
+            gameService: PUB + '/ppg/' + gameId + '/up/gs2c/ge/v4/gameService',
+            statisticsURL: PUB + '/ppg/' + gameId + '/up/gs2c/stats.do'
+          });
+          const mgrInjectLocal = '<script>(function(){var CFG=' + JSON.stringify(JSON.stringify(cfgWeb)).replace(/</g, '\\u003c') + ';' +
+            'var enviada=false;' +
+            // PUSH DIRECTO al sendToGame interno del boot apenas exista:
+            // evita depender del relay sendToAdapter->manager->boot.
+            'var iv=setInterval(function(){try{' +
+            'if(enviada){clearInterval(iv);return}' +
+            'if(typeof window.sendToGame==="function"&&window.UHT_GAME_CONFIG_SRC&&Object.keys(window.UHT_GAME_CONFIG_SRC).length===0&&window.UHT_SCRIPTS&&window.UHT_SCRIPTS.length>0){' +
+            'window.sendToGame(JSON.stringify({common:"EVT_GET_CONFIGURATION",type:"html5",args:{config:CFG}}));enviada=true;clearInterval(iv);' +
+            '}}catch(e){}},250);' +
+            'setTimeout(function(){clearInterval(iv)},20000);})();</script>';
+          cfgInject = '<script>window.addEventListener("load",function(){setTimeout(function(){try{' +
+            // WATCHDOG: si a los 8s no hay canvas, forzamos el modo offline del
+            // loader de pagina con datapath desktop/ precargado (fallback).
+            'if(document.querySelectorAll("canvas").length===0&&window.Loader&&window.Loader.LoadGame&&window.UHT_CONFIG){' +
+            'window.UHT_CONFIG.GAME_URL=window.UHT_CONFIG.GAME_URL||"' + B + '/gs2c/common/v3/games-html5/games/vs/' + gameId + '/desktop/";' +
+            'window.UHT_CONFIG.GAME_URL_ALTERNATIVE=window.UHT_CONFIG.GAME_URL_ALTERNATIVE||window.UHT_CONFIG.GAME_URL;' +
+            'window.Loader.LoadGame();' +
+            '}}catch(e){}},8000);});</script>';
+          mgrInject = mgrInjectLocal;
         } catch (_) {}
       }
-      const rew = html
+      const rewBase = html
         .split(UPSTREAM).join(B)
         .replace(/src="\/gs2c\//g, `src="${B}/gs2c/`)
         .replace(/href="\/gs2c\//g, `href="${B}/gs2c/`)
         .replace(/'(\/gs2c\/)/g, `'${B}/gs2c/`)
         .replace(/"(\/gs2c\/)/g, `"${B}/gs2c/`);
+      // ── MODO STANDALONE ROBUSTO ─────────────────────────────────────
+      // 1) Quitamos el script del adapter externo: el loader de la página
+      //    entra en modo OFFLINE y llama LoadGame() de inmediato.
+      // 2) Precargamos GAME_URL/GAME_URL_ALTERNATIVE (vacíos de fábrica)
+      //    con el datapath relativo del juego INCLUYENDO desktop/ (el
+      //    bootstrap solo existe ahí; sin desktop = 404 eterno, logo trabado).
+      // 3) Dejamos además el mini-adapter (eco oficial) por si el boot del
+      //    framework pregunta config en modo online.
+      const relDesk = B + '/gs2c/common/v3/games-html5/games/vs/' + gameId + '/desktop/';
+      let rew = rewBase
+        .replace(/GAME_URL:""/, 'GAME_URL:"' + relDesk + '"')
+        .replace(/GAME_URL_ALTERNATIVE:""/, 'GAME_URL_ALTERNATIVE:"' + relDesk + '"');
+      // El manager va EXACTAMENTE despues del script html5-script-external
+      // (asi estaba en el literal /lgl que funciono): redefine sendToAdapter
+      // con el receptor oficial ANTES de que Loader.Start hable.
+      const rewConMgr = mgrInject
+        ? rew.replace(/(<script[^>]*html5-script-external\.js[^>]*><\/script>)/i, (m) => m + mgrInject)
+        : rew;
+      // Watchdog al final del head (fallback offline)
+      const rewFinal = cfgInject ? rewConMgr.replace(/<head[^>]*>/i, (x) => x + cfgInject) : rewConMgr;
       // nunca cacheada: el mgckey embebido vive ~10min; una page vieja congela
       // el juego en el logo con sesion muerta
       res.set('cache-control', 'no-store');
-      res.type('html').send(rew);
+      res.type('html').send(rewFinal);
     } catch (e) {
       // Mesa preparándose: subimos prioridad del juego y devolvemos loader elegante
+      console.log('[page:error]', gameId, e.message);
       try { if (priorizar) priorizar(gameId); } catch(_) {}
       const r = parseInt(req.query.r || '0', 10) + 1;
       const maxR = 6;

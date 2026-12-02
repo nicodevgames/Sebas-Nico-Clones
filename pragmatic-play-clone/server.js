@@ -320,7 +320,8 @@ literal.literalRoutes(app, abyss, obtenerDestino, (id) => {
   if (i > 0) { const [x] = CATALOGO.splice(i, 1); CATALOGO.unshift(x); }
 }, () => (sesion && sesion.mgckey) ? sesion.mgckey : '', {
   cookiePara: (juego) => cookieDeJuego(juego),
-  guardarCookie: (juego, jar) => guardarCookieDeJuego(juego, jar)
+  guardarCookie: (juego, jar) => guardarCookieDeJuego(juego, jar),
+  cacheSesiones: () => cacheSesiones
 });
 // conector para que el bridge pueda abrir sesiones frescas si la actual venció
 literal.gs2cBridge.abrirSesionFn = abrirSesion;
