@@ -4,3 +4,7 @@ abyss/
 *.txt
 .st
 pragmatic-play-clone/data/seed_catalogo.json
+
+# covers descargadas en runtime (regenerables: node engine/descargar-covers.js)
+pragmatic-play-clone/public/covers/*.png
+!pragmatic-play-clone/public/covers/.gitkeep

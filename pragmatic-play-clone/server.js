@@ -279,6 +279,40 @@ app.get('/caratulas.json', (req, res) => {
   catch (e) { res.json({}); }
 });
 
+// ══════════ CARATULAS AUTENTICADAS EN NUESTRO DOMINIO ══════════
+//Sirve public/covers/<symbol>.png; si falta, la busca en caratulas.json /
+// respaldos, la descarga al vuelo y cachea en disco. URL estable para el hub:
+//   https://infinite-abyss.com/pp/caratula/<symbol>.png
+const COVER_DIR = path.join(__dirname, 'public', 'covers');
+const COVER_BASE = process.env.COVER_BASE || 'https://infinite-abyss.com/pp';
+function urlCover(sim) { return COVER_BASE + '/caratula/' + sim + '.png'; }
+
+app.get('/caratula/:simbolo.png', async (req, res) => {
+  const sim = String(req.params.simbolo || '').replace(/[^a-z0-9-]/gi, '');
+  if (!sim) return res.status(400).end();
+  const local = path.join(COVER_DIR, sim + '.png');
+  const servirArchivo = () => { res.set('cache-control', 'public, max-age=86400'); res.sendFile(local); };
+  try {
+    if (fs.existsSync(local)) return servirArchivo();
+    const mapa = caratulas();
+    const oficiales = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'covers_oficiales.json'), 'utf8')); } catch (e) { return {}; } })();
+    const COMMON_IMG = 'https://common-static.pragmaticplay.net/game_pic/square/188/';
+    const candidatos = [mapa[sim], oficiales[sim], COMMON_IMG + sim + '.png'].filter(Boolean);
+    for (const url of candidatos) {
+      try {
+        const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 Chrome/126.0' }, signal: AbortSignal.timeout(15000) });
+        if (!r.ok) continue;
+        const buf = Buffer.from(await r.arrayBuffer());
+        if (buf.length < 500) continue;
+        fs.mkdirSync(COVER_DIR, { recursive: true });
+        fs.writeFileSync(local, buf);
+        return servirArchivo();
+      } catch (e) { /* siguiente candidato */ }
+    }
+    res.status(404).end();
+  } catch (e) { res.status(500).end(); }
+});
+
 // ══════════ PUENTE INFINITE ABYSS (dinero real, ledger seamless) ══════════
 const abyss = require('./engine/abyssBridge');
 literal.literalRoutes(app, abyss, obtenerDestino, (id) => {
@@ -309,7 +343,18 @@ app.get('/api/abyss/catalogo', (req, res) => {
   const items = [];
   const enPool = storage.leer('seed_catalogo', []);
   for (const s of enPool) {
-    const imagen = (caratulas()[s.id] || '').replace('™', '%E2%84%A2');
+    // Caratula SERVIDA POR NOSOTROS (misma origin que el lobby): sin hotlink
+    // externo que el navegador/optimizador del casino pueda bloquear.
+    // Solo si tenemos el PNG local; si no, SIN images para que el hub pinte
+    // su arte generativo (thumb.svg) y nunca quede un tile en negro.
+    const png = path.join(COVER_DIR, s.id + '.png');
+    const tiene = fs.existsSync(png);
+    // Con PNG: caratula oficial servida por nosotros.
+    // Sin PNG: arte generativo del hub (mismo patron que usan los juegos
+    // de Abyss Studios: /hub/v1/assets/games/<gameId>/thumb.svg) — nunca negro.
+    const imagen = tiene
+      ? urlCover(s.id)
+      : '/hub/v1/assets/games/pragmatic-play-' + s.id + '/thumb.svg';
     items.push({
       externalId: s.id,
       title: s.nombre,
@@ -317,7 +362,7 @@ app.get('/api/abyss/catalogo', (req, res) => {
       mechanic: s.id.includes('megaways') ? 'megaways' : 'lines',
       rtp: 96.5,
       volatility: 'medium',
-      images: imagen ? { thumb: imagen, banner: imagen } : undefined,
+      images: { thumb: imagen, banner: imagen },
       hasDemo: true
     });
   }

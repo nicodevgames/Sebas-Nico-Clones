@@ -154,6 +154,9 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
         .replace(/href="\/gs2c\//g, `href="${B}/gs2c/`)
         .replace(/'(\/gs2c\/)/g, `'${B}/gs2c/`)
         .replace(/"(\/gs2c\/)/g, `"${B}/gs2c/`);
+      // nunca cacheada: el mgckey embebido vive ~10min; una page vieja congela
+      // el juego en el logo con sesion muerta
+      res.set('cache-control', 'no-store');
       res.type('html').send(rew);
     } catch (e) {
       // Mesa preparándose: subimos prioridad del juego y devolvemos loader elegante
