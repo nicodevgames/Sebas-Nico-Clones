@@ -46,7 +46,7 @@ function saveSaldo(k, credits) {
  * Proxy de gameService: reenvía a Pragmatic (resultado auténtico), extrae el
  * balance, calcula delta vs sesión anterior y mueve COP en Abyss.
  */
-async function proxyGameService({ upstreamUrl, formBody, abyssToken, gameId, providerId, currency, mgckey }) {
+async function proxyGameService({ upstreamUrl, formBody, abyssToken, gameId, providerId, currency, mgckey, cookie }) {
   const conv = conversionCfg();
   const creditsPorCOP = conv.creditsPorCOP || 1000;
   // escala: el reporte del demo es en centavos-units (100000 = $1000.00). Multiplicador
@@ -61,15 +61,26 @@ async function proxyGameService({ upstreamUrl, formBody, abyssToken, gameId, pro
   if (mgckey) formCompleto.mgckey = mgckey;
   let raw = '';
   const abrirSesionRef = exports.abrirSesionFn;
+  let jarSesion = cookie || ''; // cookie de la sesion del juego (protoccolo: obligatoria)
   for (let intento = 0; intento < 2; intento++) {
     const q = formCompleto.mgckey ? (upstreamUrl.split('?')[0] + '?nocache=' + Date.now() + '&mgckey=' + encodeURIComponent(formCompleto.mgckey)) : upstreamUrl;
     try {
       const rr = await fetch(q, {
         method: 'POST',
-        headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36' },
+        headers: Object.assign({
+          'content-type': 'application/x-www-form-urlencoded',
+          'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
+        }, jarSesion ? { cookie: jarSesion } : {}),
         body: Object.entries(formCompleto).map(([k,v])=>encodeURIComponent(k)+'='+encodeURIComponent(v)).join('&')
       });
       raw = await rr.text();
+      // roll-forward de cookies de la respuesta (mantener viva la sesión)
+      const puestas = rr.headers.getSetCookie ? rr.headers.getSetCookie() : [];
+      for (const c of puestas) {
+        const par = c.split(';')[0];
+        const nombre = par.split('=')[0];
+        jarSesion = jarSesion.split('; ').filter((x) => x && x.split('=')[0] !== nombre).concat(par).join('; ');
+      }
       console.log('[bridge-fetch]', intento, rr.status, 'len', raw.length);
     } catch (e) { raw = 'frc=' + encodeURIComponent(e.message); }
     if (!/^unlogged/.test(raw.trim()) && !/^500\s*$/.test(raw.trim())) break;
@@ -89,9 +100,13 @@ async function proxyGameService({ upstreamUrl, formBody, abyssToken, gameId, pro
   // credits en el response suelen venir * 100 (cents). creditsReales = balNum
   const creditsNow = balNum;
 
-  // 3) Delta vs sesión previa: положительный delta = ganancia del jugador
+  // 3) Delta vs sesión previa: positivo = ganancia del jugador.
+  //    IMPORTANTE: doInit SIEMPRE reporta 100,000.00 (reset demo). Si se contara
+  //    como delta, un reload tras ganar figuraría como pérdida. El doInit solo
+  //    actualiza la línea base; NO mueve dinero.
+  const esInit = formCompleto.action === 'doInit' || parsed.def_s !== undefined;
   let deltaCredits = 0;
-  if (saldoPrevio != null) deltaCredits = creditsNow - saldoPrevio;
+  if (!esInit && saldoPrevio != null) deltaCredits = creditsNow - saldoPrevio;
   saveSaldo(ssid, creditsNow);
 
   // 4) Convertir delta a COP: creditsNow está en unidades de centavos del demo
@@ -116,7 +131,7 @@ async function proxyGameService({ upstreamUrl, formBody, abyssToken, gameId, pro
     } catch(e) { abyssMove = { error: e.message }; }
   }
 
-  return { raw, parsed, creditsNow, deltaCredits, copDelta, abyssMove, ssid };
+  return { raw, parsed, creditsNow, deltaCredits, copDelta, abyssMove, ssid, cookie: jarSesion };
 }
 
 module.exports = { proxyGameService, conversionCfg, loadSaldo, saveSaldo, abrirSesionFn: null };

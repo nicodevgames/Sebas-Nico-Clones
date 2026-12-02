@@ -13,7 +13,8 @@ const UPSTREAM = 'https://demogamesfree.pragmaticplay.net';
  * Middlewares + rutas del modo literal.
  * Se registran ANTES que el fallback 404 de Express.
  */
-function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef) {
+function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) {
+  const H = hooks || {};
 
   // Almacenamiento del sessionKey por juego (alimenta al wallet bridge).
   // Debe declararse ANTES del handler bridge que lo consulta.
@@ -52,7 +53,9 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef) {
         providerId: 'pragmatic-play',
         currency: req.query.currency || 'COP',
         mgckey: mgcFinal,
+        cookie: typeof H.cookiePara === 'function' ? H.cookiePara(gameId) : ''
       });
+      if (bridged.cookie && typeof H.guardarCookie === 'function') H.guardarCookie(gameId, bridged.cookie);
       console.log('[bridge]', gameId, req.body && req.body.action, 'sk-len:', ((formBody.sessionKey||'')+'').length, 'mgc:', (mgcFinal||'-').slice(0,20), 'parsedKeys:', Object.keys(bridged.parsed).length, 'rawLen:', bridged.raw.length, 'bal:', bridged.parsed.balance || '-');
       res.set('content-type','application/x-www-form-urlencoded; charset=UTF-8');
       // los valores ya vienen encoded por upstream en forma cruda; reenviar crudo
@@ -135,7 +138,8 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef) {
     const B = 'up';
     try {
       const destino = await obtenerDestino(gameId, req);
-      const html = await (await fetch(destino)).text();
+      const jarPg = typeof H.cookiePara === 'function' ? H.cookiePara(gameId) : '';
+      const html = await (await fetch(destino, { headers: Object.assign({ 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', referer: UPSTREAM + '/' }, jarPg ? { cookie: jarPg } : {}) })).text();
       // Extraer el gameConfig embebido y guardar sessionKey/mgckey para el bridge
       const mcg = /gameConfig: '([\s\S]*?)'/.exec(html);
       if (mcg) {

@@ -2,6 +2,7 @@
 // En vez de falsificar el protocolo, reenvía todo al host del demo y reescribe
 // sus URLs absolutas a relativas, así el navegador habla solo con este servidor.
 const express = require('express');
+const fs = require('fs');
 const path = require('path');
 const motor = require('./engine/motor');
 const generador = require('./engine/generador');
@@ -32,18 +33,21 @@ app.use((req, res, next) => {
   next();
 });
 
-let cookies = '';
-
-function guardarCookies(r) {
+// Cookie jars: uno POR JUEGO (sesion de jugador) + uno efimero para tareas
+// internas (validador/precalentador). Antes habia UN jar global: cada
+// openGame.do del validador invalidaba la sesion del jugador en plena partida
+// (el cliente moria a mitad de carga = pantalla negra).
+function jarAplicar(jar, r) {
   const puestas = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
   for (const c of puestas) {
     const par = c.split(';')[0];
     const nombre = par.split('=')[0];
-    cookies = cookies.split('; ').filter((x) => x && x.split('=')[0] !== nombre).concat(par).join('; ');
+    jar = jar.split('; ').filter((x) => x && x.split('=')[0] !== nombre).concat(par).join('; ');
   }
+  return jar;
 }
 
-function cabeceras(req) {
+function cabeceras(req, jar) {
   const h = {
     'user-agent': UA,
     referer: DEMO + '/',
@@ -51,7 +55,7 @@ function cabeceras(req) {
   };
   if (req.headers['content-type']) h['content-type'] = req.headers['content-type'];
   if (req.headers['accept-language']) h['accept-language'] = req.headers['accept-language'];
-  if (cookies) h.cookie = cookies;
+  if (jar) h.cookie = jar;
   return h;
 }
 
@@ -83,9 +87,11 @@ const HOSTS = [
   'https://demogamesfree-asia.pragmaticplay.net'
 ];
 
-async function obtenerDestino(juego, req) {
+async function obtenerDestino(juego, req, opts) {
+  const o = opts || {};
   const c = cacheSesiones[juego];
-  if (c && Date.now() - c.ts < 480000) return c.destino;
+  if (!o.interno && c && Date.now() - c.ts < 480000) return c.destino;
+  if (o.interno && c && Date.now() - c.ts < 480000 && c.validado) return c.destino;
   if (cooldownHasta[juego] && Date.now() < cooldownHasta[juego]) {
     throw new Error('demo en enfriamiento (' + Math.ceil((cooldownHasta[juego] - Date.now()) / 1000) + 's)');
   }
@@ -94,15 +100,22 @@ async function obtenerDestino(juego, req) {
   const esperas = [1000, 4000, 8000];
   for (let i = 0; i < 3; i++) {
     const host = HOSTS[i % HOSTS.length];
+    // Jar por juego para sesiones de jugador; efimero para chequeos internos,
+    // asi ningun openGame.do interno mata la sesion activa del jugador.
+    let jar = o.interno ? '' : ((c && c.cookie) || '');
     try {
-      const r = await fetch(host + '/gs2c/openGame.do?gameSymbol=' + juego + '&jurisdiction=99&lang=en', { headers: cabeceras(req), redirect: 'manual' });
-      guardarCookies(r);
+      const r = await fetch(host + '/gs2c/openGame.do?gameSymbol=' + juego + '&jurisdiction=99&lang=en', { headers: cabeceras(req, jar), redirect: 'manual' });
+      jar = jarAplicar(jar, r);
       const destino = r.headers.get('location');
       if (destino) {
-        cacheSesiones[juego] = { destino, ts: Date.now() };
-        // exponer la sesión activa también para el bridge (mgckey por juego)
-        const mM = /mgckey=([^&]+)/.exec(destino);
-        if (mM) { sesion = { juego, mgckey: decodeURIComponent(mM[1]), ts: Date.now() }; }
+        if (o.interno) {
+          cacheSesiones[juego] = Object.assign({}, cacheSesiones[juego], { destino, ts: Date.now(), validado: true });
+        } else {
+          cacheSesiones[juego] = { destino, ts: Date.now(), cookie: jar, validado: true };
+          // exponer la sesión activa también para el bridge (mgckey por juego)
+          const mM = /mgckey=([^&]+)/.exec(destino);
+          if (mM) { sesion = { juego, mgckey: decodeURIComponent(mM[1]), ts: Date.now() }; }
+        }
         return destino;
       }
       const cuerpo = await r.text();
@@ -110,9 +123,19 @@ async function obtenerDestino(juego, req) {
     } catch (e) { ultimoError = e; }
     await new Promise(ok => setTimeout(ok, esperas[i]));
   }
-  if (c) return c.destino;
+  if (c && c.destino) return c.destino;
   cooldownHasta[juego] = Date.now() + 90000; // 90s de enfriamiento por juego
   throw ultimoError || new Error('openGame agoto reintentos');
+}
+
+/* jar de la sesion de jugador de un juego (para page/gameService) */
+function cookieDeJuego(juego) {
+  const c = juego && cacheSesiones[juego];
+  return (c && c.cookie) || '';
+}
+function guardarCookieDeJuego(juego, jar) {
+  if (!juego || !jar) return;
+  cacheSesiones[juego] = Object.assign({}, cacheSesiones[juego], { cookie: jar });
 }
 
 // ══════════ PLATAFORMA PROPIA (motor + matematica local) ══════════
@@ -261,7 +284,10 @@ const abyss = require('./engine/abyssBridge');
 literal.literalRoutes(app, abyss, obtenerDestino, (id) => {
   const i = CATALOGO.findIndex(c => c.id === id);
   if (i > 0) { const [x] = CATALOGO.splice(i, 1); CATALOGO.unshift(x); }
-}, () => (sesion && sesion.mgckey) ? sesion.mgckey : '');
+}, () => (sesion && sesion.mgckey) ? sesion.mgckey : '', {
+  cookiePara: (juego) => cookieDeJuego(juego),
+  guardarCookie: (juego, jar) => guardarCookieDeJuego(juego, jar)
+});
 // conector para que el bridge pueda abrir sesiones frescas si la actual venció
 literal.gs2cBridge.abrirSesionFn = abrirSesion;
 function caratulas() {
@@ -682,7 +708,7 @@ setInterval(() => {
   const pend = seed.filter(s => s.estado === 'pendiente' || /limitado/.test(s.estado || ''));
   if (!pend.length) return;
   const s = pend[idxValidar++ % pend.length];
-  obtenerDestino(s.id, { headers: {} })
+  obtenerDestino(s.id, { headers: {} }, { interno: true })
     .then(() => { s.estado = 'activo'; storage.guardar('seed_catalogo', seed); console.log('[validador] activo:', s.id); })
     .catch(e => {
       const msg = String(e.message || '');
@@ -736,7 +762,7 @@ setInterval(() => {
   const c = cacheSesiones[j.id];
   if (c && Date.now() - c.ts < 480000) return;
   if (cooldownHasta[j.id] && Date.now() < cooldownHasta[j.id]) return;
-  obtenerDestino(j.id, { headers: {} })
+  obtenerDestino(j.id, { headers: {} }, { interno: true })
     .then(() => console.log('[precalentar] sesion lista:', j.id))
     .catch(() => { /* reintenta en el proximo ciclo */ });
 }, 15000).unref();
@@ -769,8 +795,8 @@ app.get('/demo', async (req, res) => {
     }
 
     // Modo legacy: reensamblar la pagina (conservado para depuracion)
-    const p = await fetch(destino, { headers: cabeceras(req) });
-    guardarCookies(p);
+    const p = await fetch(destino, { headers: cabeceras(req, cookieDeJuego(juego)) });
+    guardarCookieDeJuego(juego, jarAplicar(cookieDeJuego(juego), p));
     const base = '/gs2c/common/v3/games-html5/games/vs/' + juego + '/desktop/';
     let html = (await p.text()).split(DEMO).join('');
     html = html.replace('GAME_URL:""', 'GAME_URL:"' + base + '"')
@@ -802,13 +828,16 @@ app.get(/\/(game\/sounds|GUI_sounds)\.(ogg|mp3)$/, (req, res) => {
 
 let sesion = null;
 async function abrirSesion(symbol) {
-  const r = await fetch(DEMO + '/gs2c/openGame.do?gameSymbol=' + encodeURIComponent(symbol) + '&jurisdiction=99&lang=en', { redirect: 'manual', headers: cabeceras({ headers: {} }) });
+  const r = await fetch(DEMO + '/gs2c/openGame.do?gameSymbol=' + encodeURIComponent(symbol) + '&jurisdiction=99&lang=en', { redirect: 'manual', headers: cabeceras({ headers: {} }, cookieDeJuego(symbol)) });
   const loc = r.headers.get('location') || '';
   const m = /mgckey=([^&]+)/.exec(loc) || /mgckey=([^&]+)/.exec(await r.text());
-  guardarCookies(r);
+  const jar = jarAplicar(cookieDeJuego(symbol), r);
+  guardarCookieDeJuego(symbol, jar);
   if (!m) throw new Error('openGame sin mgckey: ' + r.status);
-  sesion = { mgckey: decodeURIComponent(m[1]), ts: Date.now() };
-  console.log('   sesion abierta', sesion.mgckey.slice(0, 24));
+  sesion = { juego: symbol, mgckey: decodeURIComponent(m[1]), ts: Date.now() };
+  // refresca tambien el cache de destino del juego (sesion de jugador nueva)
+  if (loc) cacheSesiones[symbol] = { destino: loc, ts: Date.now(), cookie: jar, validado: true };
+  console.log('   sesion abierta (' + symbol + ')', sesion.mgckey.slice(0, 24));
   return sesion;
 }
 app.use(async (req, res) => {
@@ -826,7 +855,7 @@ app.use(async (req, res) => {
         }
       }
     }
-    const opciones = { method: req.method, headers: cabeceras(req), redirect: 'follow' };
+    const opciones = { method: req.method, headers: cabeceras(req, cookieDeJuego(juegoReq)), redirect: 'follow' };
     if (req.method !== 'GET' && req.method !== 'HEAD' && Buffer.isBuffer(req.body) && req.body.length) {
       opciones.body = req.body;
     }
@@ -844,7 +873,7 @@ app.use(async (req, res) => {
     const r = await fetch(DEMO + destino, opciones);
 
     console.log('   ->', r.status, r.headers.get('content-length'), r.headers.get('content-type'));
-    guardarCookies(r);
+    if (juegoReq) guardarCookieDeJuego(juegoReq, jarAplicar(cookieDeJuego(juegoReq), r));
     if (sesion) sesion.ts = Date.now();
     // Si la sesion murio (5xx upstream), reabrimos una vez y reintentamos.
     if (r.status >= 500) {
@@ -862,7 +891,6 @@ app.use(async (req, res) => {
 });
 
 async function enviarRespuesta(r, res) {
-  guardarCookies(r);
   res.status(r.status);
   for (const c of ['content-type', 'cache-control', 'last-modified']) {
     const v = r.headers.get(c);
