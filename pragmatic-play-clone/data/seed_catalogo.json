@@ -105,7 +105,7 @@
     "id": "vs20bigbassdayattheraces",
     "nombre": "Big Bass Day at the Races",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20bigbassamazonxtreme",
@@ -285,7 +285,7 @@
     "id": "vs20riseofsamuraiiv",
     "nombre": "Rise of Samurai IV",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20samuraiway",
@@ -309,19 +309,19 @@
     "id": "vs20godsofolympus",
     "nombre": "Gods of Olympus Megaways",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20cashcommanders",
     "nombre": "Cash Commanders",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20gemsbonanza",
     "nombre": "Gems Bonanza",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20goldenglyphs",
@@ -333,13 +333,13 @@
     "id": "vs20barbarossajackpot",
     "nombre": "Barbarossa Jackpot",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20thpharaoh",
     "nombre": "Da Vincis Mystery",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20pixiejellypotion",
@@ -525,7 +525,7 @@
     "id": "vs20robotropolis",
     "nombre": "Robotops",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20madamedestiny",
@@ -579,25 +579,25 @@
     "id": "vs20hotfrost",
     "nombre": "Hot Frost",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20jokersjewels",
     "nombre": "Jokers Jewels",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20jokerstandalone",
     "nombre": "Joker King",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20threejokers",
     "nombre": "Joker Mansion",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20driftersctreasure",
