@@ -13,7 +13,11 @@ const UPSTREAM = 'https://demogamesfree.pragmaticplay.net';
  * Middlewares + rutas del modo literal.
  * Se registran ANTES que el fallback 404 de Express.
  */
-function literalRoutes(app, abyss, obtenerDestino, priorizar) {
+function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef) {
+
+  // Almacenamiento del sessionKey por juego (alimenta al wallet bridge).
+  // Debe declararse ANTES del handler bridge que lo consulta.
+  const SK_STORAGE = {};
 
   // ---- MONEY BRIDGE: intercepta SIEMPRE gameService bajo /ppg/ ----
   app.post(/\/ppg\/[^/]+\/(up\/)?gs2c\/ge\/v[34]\/gameService/, async (req, res) => {
@@ -29,7 +33,17 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar) {
         }
       }
       if (typeof req.body === 'object' && !Buffer.isBuffer(req.body)) Object.assign(formBody, req.body);
-      const rutaGS = UPSTREAM + '/gs2c/ge/v3/gameService';
+      // mgckey de la sesión activa (obligatorio; si falta, upstream devuelve 500 vacío)
+      const mgckeySesion = (typeof sesionRef === 'function' ? sesionRef() : null) || req.query.mgckey || '';
+      // mgckey + sessionKey de la SESIÓN servida en la página (source of truth)
+      const almacenado = typeof SK_STORAGE === 'object' ? SK_STORAGE[gameId] : null;
+      const mgcFinal = formBody.mgckey || (almacenado && almacenado.mgckey) || (typeof sesionRef === 'function' ? sesionRef() : '') || '';
+      // el sessionKey largo del gameConfig es imprescindible (formato 172 chars);
+      // el del navegador suele venir truncado — si disponemos del completo, usarlo
+      if (almacenado && almacenado.sessionKeyV2 && almacenado.sessionKeyV2.length) {
+        formBody.sessionKey = almacenado.sessionKeyV2[0];
+      }
+      const rutaGS = UPSTREAM + '/gs2c/ge/v3/gameService?nocache=' + Date.now();
       const bridged = await gs2cBridge.proxyGameService({
         upstreamUrl: rutaGS,
         formBody,
@@ -37,11 +51,12 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar) {
         gameId,
         providerId: 'pragmatic-play',
         currency: req.query.currency || 'COP',
+        mgckey: mgcFinal,
       });
+      console.log('[bridge]', gameId, req.body && req.body.action, 'sk-len:', ((formBody.sessionKey||'')+'').length, 'mgc:', (mgcFinal||'-').slice(0,20), 'parsedKeys:', Object.keys(bridged.parsed).length, 'rawLen:', bridged.raw.length, 'bal:', bridged.parsed.balance || '-');
       res.set('content-type','application/x-www-form-urlencoded; charset=UTF-8');
-      const parts = [];
-      for (const [k,v] of Object.entries(bridged.parsed)) parts.push(encodeURIComponent(k)+'='+encodeURIComponent(v));
-      return res.send(parts.join('&'));
+      // los valores ya vienen encoded por upstream en forma cruda; reenviar crudo
+      return res.send(bridged.raw);
     } catch (e) { res.status(502).send('bridge: '+e.message); }
   });
 
@@ -121,6 +136,14 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar) {
     try {
       const destino = await obtenerDestino(gameId, req);
       const html = await (await fetch(destino)).text();
+      // Extraer el gameConfig embebido y guardar sessionKey/mgckey para el bridge
+      const mcg = /gameConfig: '([\s\S]*?)'/.exec(html);
+      if (mcg) {
+        try {
+          const cfgObj = JSON.parse(mcg[1]);
+          if (cfgObj.mgckey) SK_STORAGE[gameId] = { mgckey: cfgObj.mgckey, sessionKeyV2: cfgObj.sessionKeyV2 || [], ts: Date.now() };
+        } catch (_) {}
+      }
       const rew = html
         .split(UPSTREAM).join(B)
         .replace(/src="\/gs2c\//g, `src="${B}/gs2c/`)
@@ -162,4 +185,4 @@ ${fb}<small>${gameId} · intento ${r}/${maxR}</small></div></body></html>`);
   app.get('/ppg/:gameId/inline', (req,res)=>res.send('<html><body></body></html>'));
 }
 
-module.exports = { literalRoutes, LIVE_URL: UPSTREAM + '/gs2c/html5Game.do', MIRROR };
+module.exports = { literalRoutes, LIVE_URL: UPSTREAM + '/gs2c/html5Game.do', MIRROR, gs2cBridge };

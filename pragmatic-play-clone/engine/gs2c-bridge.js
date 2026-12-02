@@ -38,15 +38,15 @@ function loadSaldo(k) {
   catch(e) { return null; }
 }
 function saveSaldo(k, credits) {
-  fs.mkdirSync(DIR,{recursive:true});
-  fs.writeFileSync(path.join(DIR,k+'.json'), JSON.stringify({credits, ts:Date.now()}));
+  try { fs.mkdirSync(DIR,{recursive:true}); } catch(e) {}
+  try { fs.writeFileSync(path.join(DIR, encodeURIComponent(k)+'.json'), JSON.stringify({credits, ts:Date.now()})); } catch(e) {}
 }
 
 /**
  * Proxy de gameService: reenvía a Pragmatic (resultado auténtico), extrae el
  * balance, calcula delta vs sesión anterior y mueve COP en Abyss.
  */
-async function proxyGameService({ upstreamUrl, formBody, abyssToken, gameId, providerId, currency }) {
+async function proxyGameService({ upstreamUrl, formBody, abyssToken, gameId, providerId, currency, mgckey }) {
   const conv = conversionCfg();
   const creditsPorCOP = conv.creditsPorCOP || 1000;
   // escala: el reporte del demo es en centavos-units (100000 = $1000.00). Multiplicador
@@ -54,8 +54,33 @@ async function proxyGameService({ upstreamUrl, formBody, abyssToken, gameId, pro
   const ssid = (formBody.mgckey || formBody.sessionKey || abyssToken).slice(0,60);
   const saldoPrevio = loadSaldo(ssid);
 
-  // 1) Pedir resultado auténtico a Pragmatic
-  const raw = await fetchForm(upstreamUrl, formBody);
+  // 1) Pedir resultado auténtico a Pragmatic. El mgckey de la SESIÓN FRESCA es
+  //    obligatorio (en la URL, como hace el cliente) — si está vencido, upstream
+  //    responde "unlogged". Si eso pasa, abrir sesión nueva y reintentar una vez.
+  const formCompleto = Object.assign({}, formBody);
+  if (mgckey) formCompleto.mgckey = mgckey;
+  let raw = '';
+  const abrirSesionRef = exports.abrirSesionFn;
+  for (let intento = 0; intento < 2; intento++) {
+    const q = formCompleto.mgckey ? (upstreamUrl.split('?')[0] + '?nocache=' + Date.now() + '&mgckey=' + encodeURIComponent(formCompleto.mgckey)) : upstreamUrl;
+    try {
+      const rr = await fetch(q, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36' },
+        body: Object.entries(formCompleto).map(([k,v])=>encodeURIComponent(k)+'='+encodeURIComponent(v)).join('&')
+      });
+      raw = await rr.text();
+      console.log('[bridge-fetch]', intento, rr.status, 'len', raw.length);
+    } catch (e) { raw = 'frc=' + encodeURIComponent(e.message); }
+    if (!/^unlogged/.test(raw.trim()) && !/^500\s*$/.test(raw.trim())) break;
+    // sesión vencida: pedir una nueva y repetir
+    if (abrirSesionRef && intento === 0) {
+      try {
+        const nueva = await abrirSesionRef(gameId);
+        if (nueva && nueva.mgckey) { formCompleto.mgckey = nueva.mgckey; formCompleto.sessionKey = undefined; delete formCompleto.sessionKey; }
+      } catch (e) { /* seguir con lo que hay */ }
+    }
+  }
   const parsed = parseForm(raw);
 
   // 2) Extraer el balance del response (formato variable: balance=100,000.00)
@@ -94,4 +119,4 @@ async function proxyGameService({ upstreamUrl, formBody, abyssToken, gameId, pro
   return { raw, parsed, creditsNow, deltaCredits, copDelta, abyssMove, ssid };
 }
 
-module.exports = { proxyGameService, conversionCfg, loadSaldo, saveSaldo };
+module.exports = { proxyGameService, conversionCfg, loadSaldo, saveSaldo, abrirSesionFn: null };

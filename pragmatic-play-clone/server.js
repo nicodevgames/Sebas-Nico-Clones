@@ -14,6 +14,23 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const app = express();
 app.disable('x-powered-by');
 app.use(express.raw({ type: '*/*', limit: '20mb' }));
+// parseo urlencoded DESPUÉS de raw para que req.body sea objeto y req.rawBody el string
+app.use((req, res, next) => {
+  if (Buffer.isBuffer(req.body) && req.body.length) {
+    req.rawBody = req.body.toString('utf8');
+    const ct = (req.headers['content-type'] || '');
+    if (ct.includes('application/x-www-form-urlencoded')) {
+      const obj = {};
+      for (const pair of req.rawBody.split('&')) {
+        const i = pair.indexOf('=');
+        if (i < 0) continue;
+        obj[decodeURIComponent(pair.slice(0, i))] = decodeURIComponent(pair.slice(i + 1).replace(/\+/g, ' '));
+      }
+      req.body = obj;
+    }
+  }
+  next();
+});
 
 let cookies = '';
 
@@ -83,6 +100,9 @@ async function obtenerDestino(juego, req) {
       const destino = r.headers.get('location');
       if (destino) {
         cacheSesiones[juego] = { destino, ts: Date.now() };
+        // exponer la sesión activa también para el bridge (mgckey por juego)
+        const mM = /mgckey=([^&]+)/.exec(destino);
+        if (mM) { sesion = { juego, mgckey: decodeURIComponent(mM[1]), ts: Date.now() }; }
         return destino;
       }
       const cuerpo = await r.text();
@@ -241,7 +261,9 @@ const abyss = require('./engine/abyssBridge');
 literal.literalRoutes(app, abyss, obtenerDestino, (id) => {
   const i = CATALOGO.findIndex(c => c.id === id);
   if (i > 0) { const [x] = CATALOGO.splice(i, 1); CATALOGO.unshift(x); }
-});
+}, () => (sesion && sesion.mgckey) ? sesion.mgckey : '');
+// conector para que el bridge pueda abrir sesiones frescas si la actual venció
+literal.gs2cBridge.abrirSesionFn = abrirSesion;
 function caratulas() {
   try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'engine', 'caratulas.json'), 'utf8')); }
   catch (e) { return {}; }
@@ -792,6 +814,18 @@ async function abrirSesion(symbol) {
 app.use(async (req, res) => {
   console.log(new Date().toISOString().slice(11, 19), req.method, req.originalUrl);
   try {
+    // Sesión por-JUEGO (cada juego necesita su propio mgckey, no compartida):
+    const mMgcUrl = /\/ppg\/(vs[a-z0-9]+)\//i.exec(req.originalUrl);
+    const juegoReq = mMgcUrl ? mMgcUrl[1].toLowerCase() : null;
+    if (juegoReq) {
+      const cs = cacheSesiones[juegoReq];
+      if ((!sesion || sesion.juego !== juegoReq || Date.now() - sesion.ts > 6e5)) {
+        if (cs && cs.destino) {
+          const mCs = /mgckey=([^&]+)/.exec(cs.destino);
+          if (mCs) { sesion = { juego: juegoReq, mgckey: decodeURIComponent(mCs[1]), ts: Date.now() }; }
+        }
+      }
+    }
     const opciones = { method: req.method, headers: cabeceras(req), redirect: 'follow' };
     if (req.method !== 'GET' && req.method !== 'HEAD' && Buffer.isBuffer(req.body) && req.body.length) {
       opciones.body = req.body;
