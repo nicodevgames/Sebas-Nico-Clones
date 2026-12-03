@@ -241,13 +241,15 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
       rewStage = rewStage.replace(/Html5GameManager\.init\(([\s\S]*?)\}\);/g, (bloque) =>
         bloque.replace(/([\\"'])up\/gs2c\//g, '$1' + PREF_ABS + 'up/gs2c/')
       );
-      const rewFinal = rewStage.replace(/<\/head>/i, (m) =>
-        // Primer nivel de frame = nuestra origin (CSP 'self' del casino lo
-        // permite); /embed enmarca al juego y el juego carga igual que en los
-        // casinos de los operadores. Relativo 'embed' hereda el prefijo /pp/.
+      // Ensamblado FINAL: parche logo (override LoadLogoInfo + arranque)
+      // en <head> y watchdog→embed (red de seguridad del jugador).
+      const wdInject =
         '<script>window.addEventListener("load",function(){setTimeout(function(){try{' +
         'if(window.LoadingStep===0&&document.querySelectorAll("canvas").length===0){location.replace("embed");return;}' +
-        '}}catch(e){}},6000);});</script>' + m);
+        '}}catch(e){}},6000);});</script>';
+      let rewFinal = rewStage;
+      if (cfgInject) rewFinal = rewFinal.replace(/<head[^>]*>/i, (x) => x + cfgInject);
+      rewFinal = rewFinal.replace(/<\/head>/i, (m) => wdInject + m);
       // nunca cacheada: el mgckey embebido vive ~10min; una page vieja congela
       // el juego en el logo con sesion muerta
       res.set('cache-control', 'no-store');
