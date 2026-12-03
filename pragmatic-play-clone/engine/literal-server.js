@@ -152,44 +152,18 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
         html = await (await fetch(destino2, { headers: cabecerasUp })).text();
       }
       // Extraer el gameConfig embebido y guardar sessionKey/mgckey para el bridge
-      let cfgInject = '';
-      let mgrInject = '';
+      // MODO MINIMALISTA: cero inyecciones JS. La página upstream standalone se
+      // orquesta sola: su boot en onLoad (sin sendToAdapter = rama offline)
+      // parsea el gameConfig embebido, arma UHT_SCRIPTS con URLs RELATIVAS
+      // resueltas contra esta página (nuestro proxy) y llama loadGame().
+      // Intervenciones previas (manager/push/watchdog) creaban pipelines
+      // duplicados -> crashes intermitentes en el import (ParseConfigFile /
+      // internalContinueImporting) y barra congelada.
       const mcg = /gameConfig: '([\s\S]*?)'/.exec(html);
       if (mcg) {
         try {
           const cfgObj = JSON.parse(mcg[1]);
           if (cfgObj.mgckey) SK_STORAGE[gameId] = { mgckey: cfgObj.mgckey, sessionKeyV2: cfgObj.sessionKeyV2 || [], ts: Date.now() };
-          // ── MANAGER OFICIAL (semántica exacta de parseOnlineConfig) ─────
-          // El parser del boot EXIGE urls absolutas (gameService.split('//')
-          // .substring) y reescribe 'up/gs2c/' internamente. Por eso pasamos
-          // el gameConfig VERBATIM de upstream y solo apuntamos gameService/
-          // statisticsURL a NUESTROS endpoints absolutos (wallet→bridge).
-          // El root de assets lo fija UHT_CONFIG.GAME_URL (precargado arriba,
-          // relativo up/...desktop/) vía gameConfig["GAME_URL"].
-          const PUB = process.env.PUBLIC_PP_BASE || 'https://infinite-abyss.com/pp';
-          const cfgWeb = Object.assign({}, cfgObj, {
-            gameService: PUB + '/ppg/' + gameId + '/up/gs2c/ge/v4/gameService',
-            statisticsURL: PUB + '/ppg/' + gameId + '/up/gs2c/stats.do'
-          });
-          const mgrInjectLocal = '<script>(function(){var CFG=' + JSON.stringify(JSON.stringify(cfgWeb)).replace(/</g, '\\u003c') + ';' +
-            'var enviada=false;' +
-            // PUSH DIRECTO al sendToGame interno del boot apenas exista:
-            // evita depender del relay sendToAdapter->manager->boot.
-            'var iv=setInterval(function(){try{' +
-            'if(enviada){clearInterval(iv);return}' +
-            'if(typeof window.sendToGame==="function"&&window.UHT_GAME_CONFIG_SRC&&Object.keys(window.UHT_GAME_CONFIG_SRC).length===0&&window.UHT_SCRIPTS&&window.UHT_SCRIPTS.length>0){' +
-            'window.sendToGame(JSON.stringify({common:"EVT_GET_CONFIGURATION",type:"html5",args:{config:CFG}}));enviada=true;clearInterval(iv);' +
-            '}}catch(e){}},250);' +
-            'setTimeout(function(){clearInterval(iv)},20000);})();</script>';
-          cfgInject = '<script>window.addEventListener("load",function(){setTimeout(function(){try{' +
-            // WATCHDOG: si a los 8s no hay canvas, forzamos el modo offline del
-            // loader de pagina con datapath desktop/ precargado (fallback).
-            'if(document.querySelectorAll("canvas").length===0&&window.Loader&&window.Loader.LoadGame&&window.UHT_CONFIG){' +
-            'window.UHT_CONFIG.GAME_URL=window.UHT_CONFIG.GAME_URL||"' + B + '/gs2c/common/v3/games-html5/games/vs/' + gameId + '/desktop/";' +
-            'window.UHT_CONFIG.GAME_URL_ALTERNATIVE=window.UHT_CONFIG.GAME_URL_ALTERNATIVE||window.UHT_CONFIG.GAME_URL;' +
-            'window.Loader.LoadGame();' +
-            '}}catch(e){}},8000);});</script>';
-          mgrInject = mgrInjectLocal;
         } catch (_) {}
       }
       const rewBase = html
@@ -198,26 +172,24 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
         .replace(/href="\/gs2c\//g, `href="${B}/gs2c/`)
         .replace(/'(\/gs2c\/)/g, `'${B}/gs2c/`)
         .replace(/"(\/gs2c\/)/g, `"${B}/gs2c/`);
-      // ── MODO STANDALONE ROBUSTO ─────────────────────────────────────
-      // 1) Quitamos el script del adapter externo: el loader de la página
-      //    entra en modo OFFLINE y llama LoadGame() de inmediato.
-      // 2) Precargamos GAME_URL/GAME_URL_ALTERNATIVE (vacíos de fábrica)
-      //    con el datapath relativo del juego INCLUYENDO desktop/ (el
-      //    bootstrap solo existe ahí; sin desktop = 404 eterno, logo trabado).
-      // 3) Dejamos además el mini-adapter (eco oficial) por si el boot del
-      //    framework pregunta config en modo online.
+      // Precarga de GAME_URL/GAME_URL_ALTERNATIVE (vacíos de fábrica) con el
+      // datapath relativo incluyendo desktop/ (el bootstrap solo existe ahí;
+      // sin desktop = 404 eterno = logo trabado).
       const relDesk = B + '/gs2c/common/v3/games-html5/games/vs/' + gameId + '/desktop/';
-      let rew = rewBase
+      const rewConPrefill = rewBase
         .replace(/GAME_URL:""/, 'GAME_URL:"' + relDesk + '"')
         .replace(/GAME_URL_ALTERNATIVE:""/, 'GAME_URL_ALTERNATIVE:"' + relDesk + '"');
-      // El manager va EXACTAMENTE despues del script html5-script-external
-      // (asi estaba en el literal /lgl que funciono): redefine sendToAdapter
-      // con el receptor oficial ANTES de que Loader.Start hable.
-      const rewConMgr = mgrInject
-        ? rew.replace(/(<script[^>]*html5-script-external\.js[^>]*><\/script>)/i, (m) => m + mgrInject)
-        : rew;
-      // Watchdog al final del head (fallback offline)
-      const rewFinal = cfgInject ? rewConMgr.replace(/<head[^>]*>/i, (x) => x + cfgInject) : rewConMgr;
+      // WATCHDOG ÚNICO-INICIADOR: el reliable loader es el de la PÁGINA.
+      // En run_bootstrap_no_responde, forzamos su LoadGame offline UNA sola
+      // vez (el propio flag del boot: PLATFORM_APPENDED evita duplicar ruta).
+      // Sin push/managers: un solo pipeline = sin crashes de import.
+      const rewFinal = rewConPrefill.replace(/<\/body>/i,
+        '<script>window.addEventListener("load",function(){setTimeout(function(){try{' +
+        'if(document.querySelectorAll("canvas").length===0&&window.Loader&&window.Loader.LoadGame&&window.UHT_CONFIG){' +
+        'window.UHT_CONFIG.GAME_URL=window.UHT_CONFIG.GAME_URL||"' + relDesk + '";' +
+        'window.UHT_CONFIG.GAME_URL_ALTERNATIVE=window.UHT_CONFIG.GAME_URL_ALTERNATIVE||window.UHT_CONFIG.GAME_URL;' +
+        'window.Loader.LoadGame();' +
+        '}}catch(e){}},8000);});</script></body>');
       // nunca cacheada: el mgckey embebido vive ~10min; una page vieja congela
       // el juego en el logo con sesion muerta
       res.set('cache-control', 'no-store');

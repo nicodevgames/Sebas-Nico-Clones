@@ -657,7 +657,7 @@
     "id": "vs20kathmandu",
     "nombre": "Kathmandu",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20nepaladventure",
@@ -735,7 +735,7 @@
     "id": "vs20moneymouse",
     "nombre": "Money Mouse",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20coincobracash",
@@ -753,7 +753,7 @@
     "id": "vs20farmfresh",
     "nombre": "Farm Fresh",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20countryfarm",
