@@ -197,14 +197,26 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
           // Conservando TODAS las claves nativas (requirements, etc).
           mgrInject = '';
           cfgInject = '';
-          // Watchdog SOLO-DEADLOCK: dispara LoadGame si a los 9s el handshake
-          // siga en LoadingStep 0 (una carga sana ya va por step>=2 al 10s).
-          cfgInject = '<script>window.addEventListener("load",function(){setTimeout(function(){try{' +
-            'if(window.LoadingStep===0&&!(window.UHT_GAME_CONFIG_SRC&&Object.keys(window.UHT_GAME_CONFIG_SRC).length>0)&&document.querySelectorAll("canvas").length===0&&window.Loader&&window.Loader.LoadGame&&window.UHT_CONFIG){' +
-            'window.UHT_CONFIG.GAME_URL=window.UHT_CONFIG.GAME_URL||"' + B + '/gs2c/common/v3/games-html5/games/vs/' + gameId + '/desktop/";' +
-            'window.UHT_CONFIG.GAME_URL_ALTERNATIVE=window.UHT_CONFIG.GAME_URL_ALTERNATIVE||window.UHT_CONFIG.GAME_URL;' +
-            'window.Loader.LoadGame();' +
-            '}}catch(e){}},9000);});</script>';
+          // Parche LOGO + WATCHDOG: LoadLogoInfo arma la ruta con aritmética
+          // de split que en nuestro hosting pierde el prefijo /pp y pide el
+          // manifest a la RAIZ del dominio del casino (Next: 404 SPA) en
+          // retry eterno → nunca llega OnLogoInfoLoaded→LoadGame. Override
+          // con ruta fija correcta (nuestro catch-all la sirve 200 JS) y
+          // watchdog de seguridad al embed a los 7 s.
+          const LOGO_BASE = PUB + '/ppg/' + gameId + '/up/gs2c/common/v3/games-html5/operator_logos/';
+          cfgInject = '<script>window.addEventListener("load",function(){try{' +
+            'if(window.UHTLogotype){window.UHTLogotype.LoadLogoInfo=function(name){' +
+            'if(UHTLogotype==null)return;UHTLogotype.name=name||"generic";UHTLogotype.path="' + LOGO_BASE + '";' +
+            'var s=document.createElement("script");s.src=UHTLogotype.path+"logo_info.js";' +
+            's.onload=function(){if(window.Loader&&window.Loader.LoadGame)window.Loader.LoadGame();' +
+            'var inf=window.UHTLogotypeInfo||null;UHTLogotype.data=inf?(inf[UHTLogotype.name]||inf.generic||null):null;' +
+            'if(UHTLogotype.data){var im=new Image;im.src=UHTLogotype.path+UHTLogotype.data.src;}else{document.documentElement.className+=" logoOff";}' +
+            '};s.onerror=function(){if(window.Loader&&window.Loader.LoadGame)window.Loader.LoadGame();};' +
+            'document.getElementsByTagName("HEAD")[0].appendChild(s);' +
+            '};window.__PP_LG=1;}catch(e){}});});</script>' +
+            '<script>window.addEventListener("load",function(){setTimeout(function(){try{' +
+            'if(!window.__PP_LG&&window.LoadingStep===0&&document.querySelectorAll("canvas").length===0){location.replace("embed");return;}' +
+            '}}catch(e){}},7000);});</script>';
         } catch (_) {}
       }
       const rewBase = html
