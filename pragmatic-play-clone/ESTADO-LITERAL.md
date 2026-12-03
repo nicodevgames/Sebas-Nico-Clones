@@ -1,72 +1,61 @@
-# ESTADO LITERAL/EMBED — leer antes de tocar (actualizado)
+# ESTADO LITERAL/EMBED — leer antes de tocar (RESTAURADO del commit 86108cb)
 
-## SITUACIÓN ACTUAL (dic 2026) — clamp solución "GIRO EN CURSO" eliminado
-- **Producción (`/ppg/:id/embed`)**: shell con HUD (saldo COP real por polling)
-  + iframe que pasa por `/ppg/:id/embed-inner`, que **redirige 302 al embed
-  upstream** (configuración probada: el juego EXACTO de Pragmatic carga 100%,
-  verificado headless: gameService doInit → RESP 200). La barra **YA NO gira
-  con motor propio ni emoji-fake** ni llama a `/api/ticket/comprar`: el jugador
-  usa los botones del juego; el saldo COP se refleja cada 3 s
-  (`/api/abyss/saldo-directo`). Sin token el HUD se oculta.
-- **LAB (`/ppg/:id/embed-inner?lab=1`)**: documento same-origin del cliente real
-  reescrito (`up/gs2c/...` + GAME_URL prefill + parche logo). El POST bridge
-  (`/ppg/:id/up/gs2c/ge/v[34]/gameService`) netea COP con la matemática exacta
-  vía `engine/gs2c-bridge.js` (deltas por ssid, redondeo, rollback si win
-  falla). Con `?lab=1` el HUD habilita GIRAR/AUTO que disparan **Space** al
-  juego (mismo origen) y el saldo se mueve de verdad por giro.
-- Puente/robustez nuevos: el bridge respeta la versión (v3/v4) entrante y el
-  `ssid` cae a `mgckey` de la sesión si faltan otros; `/embed` guarda
-  `mgckey/sessionKeyV2` en SK_STORAGE desde el gameConfig servido.
-- Nuevo asset: `public/covers/pplogo_generic.png` (+ copia en mirror
-  `.../operator_logos/`) — sin respuesta de imagen el boot quedaba en retry
-  eterno de LoadLogoInfo y nunca llegaba a LoadGame.
+## SITUACIÓN ACTUAL (dic 2026 tarde) — CAMINO PRINCIPAL RESTAURADO
+**`/ppg/:id/page` volvió a ser el LITERAL del BREAKTHROUGH nocturno 86108cb**
+("canvas activo, PIXI, build.js 100% por proxy"): reescritura `up/gs2c/`,
+gameConfig VERBATIM + `mgrInject` (push `EVT_GET_CONFIGURATION` vía
+`sendToGame`) inyectado DESPUÉS de `html5-script-external`, `GAME_URL`/alternativa
+precargadas con `up/.../desktop/`, watchdog offline a 8 s.
+VERIFICADO HOY (4 corridas headless playwright + chrome-headless-shell):
+`build.js`, `resources.json`, `game.json`, `GUI000-006.json` cargando 200,
+**canvas=1, step 2→3 con tecla Space (juego vivo e interactivo)**.
+Más el pulido de hoy: PNG `pplogo_generic.png` servido (mirror + catch-all —
+sin él el boot moría en LoadLogoInfo), bridge respeta v3/v4, `SK_STORAGE`
+captura token/mgckey/sessionKeyV2, disparo LIBRE del push CFG (sin guard SRC).
 
-## HALLAZGOS DUROS DEL LAB (instrumentado con playwright-core + CDP)
-1. **srcdoc = doble-unescape**: servir el HTML dentro de `srcdoc="..."` decodifica
-   entidades dos veces (,&amp; → &) y reventa un script del boot
-   (`SyntaxError: Missing catch or finally after try`). SOLUCIONADO sirviendo el
-   doc como documento propio (`/embed-inner`), NUNCA volver a srcdoc.
-2. Bug propio detectado y corregido: una `}` huérfana en el JS del HUD (poll)
-   mataba TODO el script del shell (el mismo síntoma confusionó el debugging).
-   Regla: validar SIEMPRE los `<script>` generados con `vm.Script` (helpers en
-   /tmp: find_syntax.js, check_assets.js, probe_e2e.js — recreables).
-3. La página upstream prístina (iframe directo) **funciona perfecta**: WebGL,
-   doInit 200, flow completo. Nuestro re-write avanza (bootstrap.js, paquetes
-   `es_desktop.json`, `customizations.info`, `es_GUI_desktop.json` 200) pero el
-   boot se detiene ANTES de pedir `build.js` (gate `customizationLoaded →
-   SetUHTResources()` en bootstrap.js) y ante forzar `LoadGame()` reintenta la
-   cadena (loop). PENDIENTE: descubrir qué condición falla en ese gate bajo
-   proxy (comparar byte a byte los cuerpos servidos vs upstream y traced las
-   XHR del boot alrededor de `LoadCustomizationsInfo`).
-4. El watchdog del shell forzando `LoadGame()` CAUSA loop si el boot sigue en
-   fase de paquetes (LoadingStep se mantiene 0 durante la carga de lenguaje):
-   hoy quedó como diagnóstico pasivo (`[wd]` logs cada 4 s), NO fuerza nada.
+## REDES DE SEGURIDAD NUEVAS (nadie queda trabado)
+- `/ppg/:id/alive` → `{hits}` (el bridge suma 1 por cada gameService).
+- La page sondea `./alive` a los 12s y 25s: **si la sesión nunca latió, el
+  navegador salta SOLO a `embed?<query>`** (embed directo upstream, comprobado
+  jugable). Probado en vivo hoy: el salto ocurre y el jugador termina jugando.
+- `/embed` (shell HUD COP, sin fake-spin) y `/embed-inner?lab=1` siguen vivos.
 
-## COMPONENTES VIVOS HOY
-- `/ppg/:id/embed` shell + HUD observador (default producción).
-- `/ppg/:id/embed-inner` (default 302 upstream; `?lab=1` doc same-origin).
-- Bridge gameService (`literal-server.js`) + `engine/gs2c-bridge.js` (neteo).
-- catch-all `operator_logos/logo_info.js` + `*.png` en server.js (y mirror).
-- covers propias `/caratula/:id.png` (233) + arte hub para el resto.
+## LO QUE FALTA PARA EL MODO RUSO COMPLETO (saldo REAL dentro del cliente)
+El juego bootea y hasta manda `stats.do` por nuestras rutas (el push CFG
+impacta) pero aún **no emite el doInit por el bridge** → `hits` queda 0 y el
+salvamento lleva al embed. Siguiente sesión, orden sugerido:
+1. CDP Runtime tracer en la page: loggear `sendToAdapter`/`sendToGame`
+   entrantes/salientes (sobreescritos) para ver el sobre EXACTO que el
+   framework espera tras `EVT_GET_CONFIGURATION` (comparar con el nativo de
+   html5-script-external; el error `reading 'keys'`/`isDOG` sale al avanzar
+   sin sesión).
+2. Probar responder el handshake como LISTENER (registrar en `sendToAdapter`
+   un receptor que conteste EVT_GET_CONFIGURATION con CFG) en lugar de push
+   proactivo; el push libero el stats.do pero el cliente ignora el envelope.
+3. Alternativa ya conocida buena: flotar el HUD sobre `/embed` (jugable
+   siempre) y dejar el literal como beta detrás de `?modo=literal`.
 
 ## ARRANQUE / CHECKLIST 60s
 ```bash
 cd /root/Sebas-Nico-Clones/pragmatic-play-clone
 node --check server.js && node --check engine/literal-server.js && node --check engine/gs2c-bridge.js
-kill $(pgrep -f 'node server.js' | grep -v "$(pgrep -f 'pragmatic-play-motor' >/dev/null && echo 2748368)" | head -1) 2>/dev/null
-# (ojo: 2748368 es el MOTOR viejo en :3000, no tocar)
-setsid nohup node server.js > /tmp/ppserver.log 2>&1 &
-sleep 4 && curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3100/
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3100/ppg/vs20doghouse/embed   # 200
-curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3100/ppg/vs20doghouse/embed-inner   # 302
+PID=$(pgrep -f 'node server.js' | tail -1); kill $PID 2>/dev/null; sleep 2
+# 2748368 = motor viejo en :3000, no tocar
+PUBLIC_PP_BASE=https://infinite-abyss.com/pp setsid nohup node server.js > /tmp/ppserver.log 2>&1 &
+sleep 4; curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3100/
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:3100/ppg/vs20doghouse/page   # 200
+curl -s http://localhost:3100/ppg/vs20doghouse/alive                                    # {"hits":0}
 ```
-5. Si un juego no carga en PRODUCCIÓN: es el rate-limit/cookies de Pragmatic
-   (esperar 90 s, reentrar). En LAB: revisar consola `[wd]` del shell y los
-   requests del boot (¿faltó algún 200?, ¿build.js ya se pidió?).
+(prod: PUBLIC_PP_BASE con el dominio real; local: http://127.0.0.1:3100/pp)
 
-## PRÓXIMO PASO (para terminar el modo LAB/wallet-real)
-Instrumentar el gate `SetUHTResources` del bootstrap.js servido: loggear
-`customizationLoaded`, `loadedCustomizationFiles` y el responseText de
-`customizations.info` desde dentro del iframe (mismo origen permite todo).
-Sospecha: el boot espera el logo con un VAR GLOBAL distinto al de nuestro
-manifiesto (`UHTLogotypeInfo`) — comparar con el `logo_info.js` REAL upstream.
+## HALLAZGOS DUROS (vigentes, no borrar)
+1. `srcdoc` = doble-unescape → SyntaxError en scripts del boot. Jamás srcdoc.
+2. Una `}` huérfana en JS embebido mata el script entero: validar SIEMPRE con
+   `vm.Script` los bloques generados (helpers: /tmp/find_syntax.js,
+   /tmp/check_assets.js, /tmp/probe_literal.js, /tmp/probe_e2e.js).
+3. La página upstream prístina funciona perfecta (WebGL, doInit 200). El
+   literal propio avanza hasta loads completos + stats.do; el doInit por
+   bridge es la última milla (punto 1-2 de arriba).
+4. Forzar `LoadGame()` con el boot cargando paquetes CAUSA loop: hoy el
+   watchdog solo fuerza si a los 8s no hay canvas (semántica 86108cb) y el
+   salvamento de sesión usa el latido, no LoadGame.
