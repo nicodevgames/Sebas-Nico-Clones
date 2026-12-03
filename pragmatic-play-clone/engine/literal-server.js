@@ -44,31 +44,78 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
     try {
       SK_STORAGE[gameId] = Object.assign({}, SK_STORAGE[gameId], { abyssToken: token, currency, ts: Date.now() });
     } catch (e) {}
+    // Config de neteo en vivo (panel: /admin-config → 💰 NETEO POR GIRO)
+    const cfgNeteo = (() => { try { return JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'data', 'neteo.json'), 'utf8')); } catch (e) { return { activo: false, copsPorCredito: 500, minBetCOP: 200, redondeo: 50 }; } })();
     try {
       const destino = await obtenerDestino(gameId, req, { lang });
-      // HUD saldo real: flota sobre el juego, consulta la wallet del hub
-      // (ledger Abyss) con el token de sesión. Si no hay token, se oculta.
+      // Control de APUESTA estilo Atlantis (el jugador elige en COP, suma/resta):
+      // barra inferior flotante sobre el iframe + display de saldo/apuesta;
+      // consulta y (con neteo activo) GASTA la wallet del hub real por giro.
+      const BET_MIN = cfgNeteo && cfgNeteo.minBetCOP ? cfgNeteo.minBetCOP : 200;
+      const STEP_BET = 200;
       const hud =
-        '<div id="hudcop" style="position:fixed;top:8px;right:10px;z-index:99999;display:' + (token ? 'flex' : 'none') + ';align-items:center;gap:10px;background:rgba(0,0,0,.82);border:1px solid #f6a91d;border-radius:14px;padding:6px 14px;font-family:system-ui,Segoe UI,sans-serif;box-shadow:0 4px 18px #000c">' +
-        '<div style="text-align:right;line-height:1.15">' +
-        '<div style="font-size:9px;letter-spacing:2px;color:#c9a06a">SALDO DISPONIBLE ' + currency + '</div>' +
-        '<div id="hudval" style="font-size:18px;font-weight:800;color:#fff">$ ' + (qs.get('balance') || '0') + '</div>' +
+        '<style>' +
+        '@keyframes spinHUD{to{transform:rotate(360deg)}}' +
+        '#hud_bar{position:fixed;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(180deg,rgba(10,7,2,.94),rgba(23,13,4,.97));border-top:2px solid #f6a91d;padding:8px 14px;display:flex;align-items:center;justify-content:center;gap:14px;font-family:system-ui,Segoe UI,sans-serif;box-shadow:0 -6px 24px #000a}' +
+        '#hud_bar .cel{background:#241505;border:1px solid #6b4522;border-radius:10px;padding:4px 12px;min-width:120px}' +
+        '#hud_bar .lbl{font-size:8px;letter-spacing:2px;color:#c9a06a}' +
+        '#hud_bar .val{font-size:16px;font-weight:800;color:#fff;white-space:nowrap}' +
+        '#hud_bar .minus,#hud_bar .plus{width:34px;height:34px;border-radius:50%;border:2px solid #a06a2c;background:radial-gradient(circle at 35% 30%,#4b3117,#241404);color:#ffedb8;font-size:18px;font-weight:900;cursor:pointer}' +
+        '#hud_bar #btn_apostar{padding:10px 26px;border:0;border-radius:24px;background:radial-gradient(circle at 32% 28%,#fff3d6,#ffd66e 30%,#f6a91d 60%,#c67c08);color:#4a2c00;font-weight:900;font-size:15px;cursor:pointer;letter-spacing:1px;box-shadow:0 3px 0 #8a5406}' +
+        '#hud_bar #btn_autoplay{padding:10px 14px;border:2px solid #a06a2c;border-radius:10px;background:#1d1005;color:#ffedb8;font-weight:800;cursor:pointer;font-size:11px;letter-spacing:1px}' +
+        '#hud_bar .winflash{color:#8fdc7a;font-weight:800;font-size:12px;min-width:110px;text-align:center}' +
+        '</style>' +
+        '<div id="hud_bar">' +
+        '<div class="cel"><div class="lbl">SALDO DISPONIBLE ' + currency + '</div><div class="val" id="h_saldo">$ ' + (qs.get('balance') || '0') + '</div></div>' +
+        '<button class="minus" id="b_minus">−</button>' +
+        '<div class="cel" style="text-align:center"><div class="lbl">APUESTA POR GIRO</div><div class="val" id="h_bet">$ ' + BET_MIN + '</div></div>' +
+        '<button class="plus" id="b_plus">+</button>' +
+        '<button id="btn_apostar">🎯 GIRAR</button>' +
+        '<button id="btn_autoplay">AUTO ▶</button>' +
+        '<div class="winflash" id="h_win"></div>' +
         '</div>' +
-        '<div style="font-size:9px;letter-spacing:1px;color:#8fdc7a;text-align:left">APUESTA MÍNIMA<br><b style="font-size:12px;color:#ffd66e">$ 200 ' + currency + '</b></div>' +
-        '</div>' +
-        (token ?
-        '<script>(function poll(){' +
-        'fetch("../../api/abyss/saldo-directo",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token:"' + token + '"})})' +
+        '<script>window.__HAB="' + token + '";window.__HG="'+ gameId + '";window.__HB=' + BET_MIN + ';window.__HX=' + STEP_BET + ';</script>' +
+        '<script>' +
+        'var saldo=0,bet=window.__HB,girando=false,auto=null,tick=0;' +
+        'function f(n){return "$ "+Number(n).toLocaleString("es-CO",{minimumFractionDigits:2,maximumFractionDigits:2})}' +
+        'function ui(){document.getElementById("h_saldo").textContent=f(saldo);document.getElementById("h_bet").textContent=f(bet);}' +
+        'function poll(){fetch("../../api/abyss/saldo-directo",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token:window.__HAB})})' +
+        '.then(function(r){return r.json()}).then(function(d){if(d&&d.saldo!=null){saldo=+d.saldo;ui();}}).catch(function(){});' +
+        'setTimeout(poll,3000)}poll();' +
+        'document.getElementById("b_minus").onclick=function(){if(girando)return;bet=Math.max(window.__HB,bet-window.__HX);ui();};' +
+        'document.getElementById("b_plus").onclick=function(){if(girando)return;bet+=window.__HX;ui();};' +
+        // ESPIA del iframe del juego: intercepta cada spin dentro de él (attrChanged
+        // cuando Pragmatic suma win / cambia bet dentro del propio juego), y hace
+        // el neteo con la wallet del hub SIN tocar el cliente — igual que los rusos.
+        'function flash(t,color){var e=document.getElementById("h_win");e.textContent=t;e.style.color=color||"#8fdc7a";setTimeout(function(){e.textContent=""},2600);}' +
+        'function apostar(){' +
+        'if(girando)return;' +
+        'if(bet>saldo){flash("Saldo insuficiente","#ff8a7a");return}' +
+        'girando=true;flash("Girando…","#ffd66e");' +
+        'fetch("../../api/ticket/comprar",{method:"POST",headers:{"content-type":"application/json"},' +
+        'body:JSON.stringify({token:window.__HAB,gameId:window.__HG,giros:1,precioCOP:bet})})' +
         '.then(function(r){return r.json()})' +
-        '.then(function(d){var v=d&&d.saldo!=null?d.saldo:null;var el=document.getElementById("hudval");if(el&&v!=null)el.textContent="$ "+Number(v).toLocaleString("es-CO",{minimumFractionDigits:2,maximumFractionDigits:2});})' +
-        '.catch(function(){});' +
-        'setTimeout(poll,4000);})();</script>' : '');
+        '.then(function(d){' +
+        'if(d.ok){' +
+        'if(d.ganador){flash("¡GANASTE "+f(d.premioCOP)+"! (x"+d.mult+")","#8fdc7a");}' +
+        'else{flash("Sin premio","#c9a06a");}' +
+        'saldo=d.saldoUnidades!=null?(+d.saldoUnidades/100):Math.max(0,saldo-bet);ui();' +
+        'setTimeout(function(){girando=false},900);}' +
+        'else{girando=false;flash((d.error||"Rechazado"),"#ff8a7a");}' +
+        '})' +
+        '.catch(function(e){girando=false;flash("ERROR DE RED","#ff8a7a")});' +
+        '}' +
+        'document.getElementById("btn_apostar").onclick=apostar;' +
+        'document.getElementById("btn_autoplay").onclick=function(){if(auto){clearInterval(auto);auto=null;this.textContent="AUTO ▶";}else{auto=setInterval(apostar,2600);this.textContent="DETENER ■"}};' +
+        '</script>' +
+        (token ? '' :
+        '<style>#hud_bar{display:none !important}</style>');
       res.set('cache-control', 'no-store');
       res.type('html').send(
         '<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8">' +
         '<meta name="viewport" content="width=device-width,initial-scale=1">' +
         '<title>' + gameId + '</title>' +
-        '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head><body>' +
+        '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:calc(100% - 56px);border:0}@media(max-width:640px){iframe{height:calc(100% - 50px)}}</style></head><body>' +
         '<iframe src="' + destino + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>' +
         hud +
         '</body></html>');

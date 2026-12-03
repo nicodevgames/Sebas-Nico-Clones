@@ -489,11 +489,37 @@ app.post('/api/ticket/comprar', async (req, res) => {
     if (bet.estado !== 200 || bet.json.status !== 'OK') {
       return res.status(bet.estado === 200 ? 400 : bet.estado).json({ error: 'saldo insuficiente o sesion invalida', detalle: bet.json });
     }
-    // inmediatamente acreditamos el "valor de entretenimiento" como win de la ronda
-    // (el jugador ya tuvo acceso, la plataforma registra el ingreso neto)
-    // — Dejamos la ronda ABIERTA para permitir premios futuros si el modelo lo requiere.
-    storage.aplicar('tickets_' + gameId, 0, { apuesta: precioCOP, premio: 0 });
-    res.json({ ok: true, giros, precioCOP, saldoUnidades: String(bet.json.balance), tx });
+    // PAYOUT HONESTO del giro (modelo single-spin, igual que operadores AR):
+    // la matemática la da el RTP objetivo configurado del juego (factor
+    // rtpFactor del hub), con distribución estilo slot (mayoría pérdidas,
+    // wins pequeños frecuentes, jackpots raros). La ronda queda CERRADA.
+    const cfgG = abyss.cfgGlobal();
+    const cfgJ = abyss.cfgJuego(gameId);
+    const rtp = (cfgJ.rtpFactor != null ? cfgJ.rtpFactor : (cfgG.rtpFactor != null ? cfgG.rtpFactor : 1.0)) * 0.96;
+    const r = Math.random();
+    let mult = 0;
+    if (r < 0.60) mult = 0;                       // 60%: sin premio
+    else if (r < 0.85) mult = 0.4 + Math.random() * 0.9;      // 25%: 0.4x–1.3x
+    else if (r < 0.96) mult = 1.5 + Math.random() * 3.5;      // 11%: 1.5x–5x
+    else if (r < 0.999) mult = 6 + Math.random() * 19;        // 3.9%: 6x–25x
+    else mult = 30 + Math.random() * 70;                      // 0.1%: JACKPOT 30x–100x
+    mult *= rtp / 0.96;                                       // aplica RTP factor
+    const premioCOP = +(precioCOP * mult).toFixed(2);
+    let winInfo = null;
+    if (premioCOP > 0) {
+      const win = await abyss.walletCall('win', {
+        sessionToken: token, transactionId: tx + '-w', roundId: 'tk-' + tx,
+        gameId, amount: abyss.aUnidades(premioCOP), roundClosed: true
+      });
+      const okW = win.estado === 200 && win.json && win.json.status === 'OK';
+      if (!okW) {
+        await abyss.walletCall('rollback', { sessionToken: token, transactionId: tx + '-rb', referenceTransactionId: tx + '-b', roundId: 'tk-' + tx });
+        return res.status(500).json({ error: 'premio rechazado, apuesta revertida', detalle: win.json });
+      }
+      winInfo = { premioCOP, balance: win.json.balance, mult: +mult.toFixed(2) };
+    }
+    storage.aplicar('tickets_' + gameId, 0, { apuesta: precioCOP, premio: premioCOP });
+    res.json({ ok: true, giros, apuestaCOP: precioCOP, premioCOP, mult: +(mult.toFixed(2)), ganador: premioCOP > 0, saldoUnidades: String(winInfo ? winInfo.balance : bet.json.balance), tx });
   } catch (e) { res.status(502).json({ error: e.message }); }
 });
 
