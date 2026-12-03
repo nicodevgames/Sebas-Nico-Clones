@@ -23,6 +23,30 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
   /* dict de sesiones del server (para invalidar destinos muertos) */
   function cacheSesionesDict() { return (typeof H.cacheSesiones === 'function') ? H.cacheSesiones() : {}; }
 
+  // ---- EMBED SAME-ORIGIN (registrado PRIMERO: el proxy de assets de /ppg/
+  // se lo comería si va después y responde upstream con errores raros) ----
+  // El lobby aplica CSP frame-src 'self': prohíbe iframes a dominios externos
+  // (por eso el juego directo a demogamesfree salía "contenido bloqueado").
+  // Solución estilo operadores: primer nivel de frame = NUESTRA origin (ok por
+  // 'self'); este documento NO envía CSP restrictiva, así que su iframe hacia
+  // el juego carga libre. El juego vive bajo el dominio del casino.
+  app.get('/ppg/:gameId/embed', async (req, res) => {
+    const gameId = String(req.params.gameId || 'vs20doghouse').replace(/[^a-z0-9-]/gi, '');
+    try {
+      const destino = await obtenerDestino(gameId, req);
+      res.set('cache-control', 'no-store');
+      res.type('html').send(
+        '<!doctype html><html><head><meta charset="utf-8">' +
+        '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+        '<title>' + gameId + '</title>' +
+        '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head><body>' +
+        '<iframe src="' + destino + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>' +
+        '</body></html>');
+    } catch (e) {
+      res.status(200).type('html').send('<meta http-equiv="refresh" content="6"><body style="background:#000;color:#f6a91d;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">Abriendo ' + gameId + '…</body>');
+    }
+  });
+
   // ---- MONEY BRIDGE: intercepta SIEMPRE gameService bajo /ppg/ ----
   app.post(/\/ppg\/[^/]+\/(up\/)?gs2c\/ge\/v[34]\/gameService/, async (req, res) => {
     try {
@@ -206,17 +230,12 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
         bloque.replace(/([\\"'])up\/gs2c\//g, '$1' + PREF_ABS + 'up/gs2c/')
       );
       const rewFinal = rewStage.replace(/<\/head>/i, (m) =>
-        '<script>window.__PP_EMBED=' + JSON.stringify(String(destino || '')).replace(/</g, '\\u003c') + ';</script>' +
+        // Primer nivel de frame = nuestra origin (CSP 'self' del casino lo
+        // permite); /embed enmarca al juego y el juego carga igual que en los
+        // casinos de los operadores. Relativo 'embed' hereda el prefijo /pp/.
         '<script>window.addEventListener("load",function(){setTimeout(function(){try{' +
-        // WATCHDOG anti-logo: el logo del operador puede caer en retry eterno
-        // y nunca llegar a OnLogoInfoLoaded->LoadGame. A los 7s, si sigue en
-        // step 0, saltamos al EMBED directo de ESTA misma sesion (verificado:
-        // carga y reproduce al 100%) — el jugador nunca queda mirando el logo.
-        'if(window.LoadingStep===0&&document.querySelectorAll("canvas").length===0){' +
-        'if(window.__PP_EMBED){location.replace(window.__PP_EMBED);return;}' +
-        'if(window.Loader&&window.Loader.LoadGame&&window.UHT_CONFIG){' +
-        'window.UHT_CONFIG.GAME_URL="' + relDesk + '";window.UHT_CONFIG.GAME_URL_ALTERNATIVE=window.UHT_CONFIG.GAME_URL_ALTERNATIVE||"'+ relDesk+'";window.Loader.LoadGame();}' +
-        '}}catch(e){}},7000);});</script>' + m);
+        'if(window.LoadingStep===0&&document.querySelectorAll("canvas").length===0){location.replace("embed");return;}' +
+        '}}catch(e){}},6000);});</script>' + m);
       // nunca cacheada: el mgckey embebido vive ~10min; una page vieja congela
       // el juego en el logo con sesion muerta
       res.set('cache-control', 'no-store');
