@@ -157,8 +157,19 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
     } catch(e) { res.status(502).end(); }
   });
 
-  // ---- Página del juego: reescritura de URL absolutas a /ppg/ ----
+  // ---- Página del juego ----
+  // DECISIÓN OPERATIVA: la /page REDIRIGE directo al wrapper same-origin
+  // (/embed) — misma sesión de Pragmatic, servida bajo el dominio del casino
+  // (compatible con CSP frame-src 'self' del lobby, igual que los operadores).
+  // El literal "puro" quedó documentado en ESTADO-LITERAL.md para retomarlo
+  // cuando se resuelva el handshake del boot (parseOnlineConfig/absolutes).
   app.get('/ppg/:gameId/page', async (req, res) => {
+    const gameId = String(req.params.gameId || 'vs20doghouse').replace(/[^a-z0-9-]/gi, '');
+    return res.redirect(302, 'embed');
+  });
+
+  /* ─── LITERAL (WIP, referencia) ───
+  app.get('/ppg/:gameId/page-literal', async (req, res) => {
     const gameId = req.params.gameId;
     // Base RELATIVA al directorio de la página (…/ppg/<id>/page → up/gs2c/…).
     // Funciona con cualquier prefijo de montaje (/pp, /, /juegos) sin conocerlo.
@@ -283,6 +294,7 @@ small{display:block;margin-top:14px;color:#8887a8}
 ${fb}<small>${gameId} · intento ${r}/${maxR}</small></div></body></html>`);
     }
   });
+  END-LITERAL */
 
   // ---- Wrappers placeholders (compatibilidad) ----
   app.get('/ppg/:gameId/frame', (req,res)=>res.send('<html><body style=margin:0></body></html>'));
