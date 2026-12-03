@@ -23,125 +23,163 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
   /* dict de sesiones del server (para invalidar destinos muertos) */
   function cacheSesionesDict() { return (typeof H.cacheSesiones === 'function') ? H.cacheSesiones() : {}; }
 
-  // ---- EMBED SAME-ORIGIN (registrado PRIMERO: el proxy de assets de /ppg/
-  // se lo comería si va después y responde upstream con errores raros) ----
-  // El lobby aplica CSP frame-src 'self': prohíbe iframes a dominios externos
-  // (por eso el juego directo a demogamesfree salía "contenido bloqueado").
-  // Solución estilo operadores: primer nivel de frame = NUESTRA origin (ok por
-  // 'self'); este documento NO envía CSP restrictiva, así que su iframe hacia
-  // el juego carga libre. El juego vive bajo el dominio del casino.
-  app.get('/ppg/:gameId/embed', async (req, res) => {
+  // ---- SHELL DEL EMBED (misma origin: HUD flotante + iframe interno) ----
+  // El documento del juego se sirve en /embed-inner (documento PROPIO de
+  // nuestra origin). Antes viajaba dentro del atributo srcdoc y el re-parseo
+  // del HTML decodificaba entidades DOS veces (doble-unescape de &amp;) y
+  // reventaba un script del boot: "Missing catch or finally after try".
+  app.get('/ppg/:gameId/embed', (req, res) => {
     const gameId = String(req.params.gameId || 'vs20doghouse').replace(/[^a-z0-9-]/gi, '');
-    // Token/saldo COP del jugador (launch del hub) + idioma (es por defecto:
-    // el cliente de Pragmatic renderiza APUESTA/CRÉDITO en español como los
-    // operadores AR, solo que nosotros mostramos pesos colombianos).
-    const qs = new URLSearchParams(req.originalUrl.split('?')[1] || '');
+    const qsRaw = req.originalUrl.split('?')[1] || '';
+    const qs = new URLSearchParams(qsRaw);
     const token = qs.get('token') || '';
     const currency = (qs.get('currency') || 'COP').toUpperCase();
     const lang = qs.get('lang') || 'es';
-    // Token disponible para el NETEO por giro: el bridge lo lee de aquí
-    // (el cliente del juego nunca manda el token del hub por sí solo).
+    // token disponible para el NETEO por giro (lo consume el bridge)
     try {
       SK_STORAGE[gameId] = Object.assign({}, SK_STORAGE[gameId], { abyssToken: token, currency, ts: Date.now() });
     } catch (e) {}
-    // Config de neteo en vivo (panel: /admin-config → 💰 NETEO POR GIRO)
-    const cfgNeteo = (() => { try { return JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'data', 'neteo.json'), 'utf8')); } catch (e) { return { activo: false, copsPorCredito: 500, minBetCOP: 200, redondeo: 50 }; } })();
+    res.set('cache-control', 'no-store');
+    res.type('html').send(
+      '<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>' + gameId + '</title>' +
+      '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:calc(100% - 56px);border:0}@media(max-width:640px){iframe{height:calc(100% - 50px)}}</style></head><body>' +
+      '<iframe id="gframe" src="embed-inner?' + qsRaw + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>' +
+      hudShell(currency, token, qs.get('balance') || '0', gameId, qs.get('lab') ? 1 : 0) +
+      '</body></html>');
+  });
+
+  // ---- DOCUMENTO INTERNO: el CLIENTE REAL de Pragmatic bajo NUESTRA origin --
+  app.get('/ppg/:gameId/embed-inner', async (req, res) => {
+    const gameId = String(req.params.gameId || 'vs20doghouse').replace(/[^a-z0-9-]/gi, '');
+    const qs = new URLSearchParams(req.originalUrl.split('?')[1] || '');
+    const token = qs.get('token') || '';
     try {
-      const destino = await obtenerDestino(gameId, req, { lang });
-      // Control de APUESTA estilo Atlantis (el jugador elige en COP, suma/resta):
-      // barra inferior flotante sobre el iframe + display de saldo/apuesta;
-      // consulta y (con neteo activo) GASTA la wallet del hub real por giro.
-      // Barra de control: en vez de solo "torreta" de cobros sobre el iframe,
-      // aquí (con neteo ACTIVO) el giro lo ejecuta NUESTRO motor y el resultado
-      // se muestra en la MINI-VENTANA encima del juego (sprites reales del
-      // juego recolectados, escena 5x3 con animación) — congruencia total:
-      // lo que apostás en la barra ES lo que gira y paga, sincronizado.
-      const BET_MIN = cfgNeteo && cfgNeteo.minBetCOP ? cfgNeteo.minBetCOP : 200;
-      const STEP_BET = 200;
-      const hud =
-        '<style>' +
-        '@keyframes spinHUD{to{transform:rotate(360deg)}}' +
-        '#hud_bar{position:fixed;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(180deg,rgba(10,7,2,.94),rgba(23,13,4,.97));border-top:2px solid #f6a91d;padding:8px 14px;display:flex;align-items:center;justify-content:center;gap:14px;font-family:system-ui,Segoe UI,sans-serif;box-shadow:0 -6px 24px #000a}' +
-        '#hud_bar .cel{background:#241505;border:1px solid #6b4522;border-radius:10px;padding:4px 12px;min-width:120px}' +
-        '#hud_bar .lbl{font-size:8px;letter-spacing:2px;color:#c9a06a}' +
-        '#hud_bar .val{font-size:16px;font-weight:800;color:#fff;white-space:nowrap}' +
-        '#hud_bar .minus,#hud_bar .plus{width:34px;height:34px;border-radius:50%;border:2px solid #a06a2c;background:radial-gradient(circle at 35% 30%,#4b3117,#241404);color:#ffedb8;font-size:18px;font-weight:900;cursor:pointer}' +
-        '#hud_bar #btn_apostar{padding:10px 26px;border:0;border-radius:24px;background:radial-gradient(circle at 32% 28%,#fff3d6,#ffd66e 30%,#f6a91d 60%,#c67c08);color:#4a2c00;font-weight:900;font-size:15px;cursor:pointer;letter-spacing:1px;box-shadow:0 3px 0 #8a5406}' +
-        '#hud_bar #btn_autoplay{padding:10px 14px;border:2px solid #a06a2c;border-radius:10px;background:#1d1005;color:#ffedb8;font-weight:800;cursor:pointer;font-size:11px;letter-spacing:1px}' +
-        '#hud_bar .winflash{color:#8fdc7a;font-weight:800;font-size:12px;min-width:110px;text-align:center}' +
-        '</style>' +
-        '<div id="hud_bar">' +
-        '<div class="cel"><div class="lbl">SALDO DISPONIBLE ' + currency + '</div><div class="val" id="h_saldo">$ ' + (qs.get('balance') || '0') + '</div></div>' +
-        '<button class="minus" id="b_minus">−</button>' +
-        '<div class="cel" style="text-align:center"><div class="lbl">APUESTA POR GIRO</div><div class="val" id="h_bet">$ ' + BET_MIN + '</div></div>' +
-        '<button class="plus" id="b_plus">+</button>' +
-        '<button id="btn_apostar">🎯 GIRAR</button>' +
-        '<button id="btn_autoplay">AUTO ▶</button>' +
-        '<div class="winflash" id="h_win"></div>' +
-        '</div>' +
-        // MINI-ESCENA del giro propio (visible con neteo activo + token):
-        '<div id="spin_overlay" style="position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:99998;display:none;background:#120a03;border:3px solid #f6a91d;border-radius:18px;padding:14px 18px;box-shadow:0 10px 60px #000d;text-align:center">' +
-        '<div style="font-size:9px;letter-spacing:2px;color:#c9a06a;margin-bottom:8px">GIRO EN CURSO</div>' +
-        '<div id="so_grid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:#241305;border:2px solid #2a1607;border-radius:10px;padding:8px"></div>' +
-        '<div id="so_res" style="margin-top:10px;font-weight:900;font-size:18px;min-height:24px;color:#ffd66e"></div>' +
-        '</div>' +
-        '<script>window.__HAB="' + token + '";window.__HG="'+ gameId + '";window.__HB=' + BET_MIN + ';window.__HX=' + STEP_BET + ';</script>' +
-        '<script>' +
-        'var saldo=0,bet=window.__HB,girando=false,auto=null,tick=0;' +
-        'function f(n){return "$ "+Number(n).toLocaleString("es-CO",{minimumFractionDigits:2,maximumFractionDigits:2})}' +
-        'function ui(){document.getElementById("h_saldo").textContent=f(saldo);document.getElementById("h_bet").textContent=f(bet);}' +
-        'function poll(){fetch("../../api/abyss/saldo-directo",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token:window.__HAB})})' +
-        '.then(function(r){return r.json()}).then(function(d){if(d&&d.saldo!=null){saldo=+d.saldo;ui();}}).catch(function(){});' +
-        'setTimeout(poll,3000)}poll();' +
-        'document.getElementById("b_minus").onclick=function(){if(girando)return;bet=Math.max(window.__HB,bet-window.__HX);ui();};' +
-        'document.getElementById("b_plus").onclick=function(){if(girando)return;bet+=window.__HX;ui();};' +
-        // ESPIA del iframe del juego: intercepta cada spin dentro de él (attrChanged
-        // cuando Pragmatic suma win / cambia bet dentro del propio juego), y hace
-        // el neteo con la wallet del hub SIN tocar el cliente — igual que los rusos.
-        'function flash(t,color){var e=document.getElementById("h_win");e.textContent=t;e.style.color=color||"#8fdc7a";setTimeout(function(){e.textContent=""},2600);}' +
-        'function apostar(){' +
-        'if(girando)return;' +
-        'if(bet>saldo){flash("Saldo insuficiente","#ff8a7a");return}' +
-        'girando=true;flash("Girando…","#ffd66e");' +
-        // GIRO CON MOTOR PROPIO y PAGO REAL en COP (un solo verdad: el ticket
-        // ejecuta bet+payout en el hub; mostramos la grilla resultante).
-        'var ov=document.getElementById("spin_overlay");var gd=document.getElementById("so_grid");var rs=document.getElementById("so_res");' +
-        'ov.style.display="block";rs.textContent="";' +
-        'var an=setInterval(function(){gd.innerHTML="";for(var k=0;k<15;k++){var c=document.createElement("div");c.style.cssText="width:34px;height:34px;border-radius:6px;background:#331f0c;display:flex;align-items:center;justify-content:center;font-size:20px";c.textContent=["🍒","🔔","🍋","🍇","⭐","💎","7","🎭","🃏"][Math.floor(Math.random()*9)];gd.appendChild(c)}},90);' +
-        'fetch("../../api/ticket/comprar",{method:"POST",headers:{"content-type":"application/json"},' +
-        'body:JSON.stringify({token:window.__HAB,gameId:window.__HG,giros:1,precioCOP:bet})})' +
-        '.then(function(r){return r.json()})' +
-        '.then(function(d){' +
-        'if(d.ok){' +
-        'setTimeout(function(){clearInterval(an);' +
-        'var gt=((d.simbolos&&d.simbolos.length===15)?d.simbolos:["🍒","🔔","🍒","💎","7","🎭","🍋","💎","⭐","🍒","🔔","💎","7","🎭","⭐"]);' +
-        'gd.innerHTML="";gt.forEach(function(sx){var c=document.createElement("div");c.style.cssText="width:34px;height:34px;border-radius:6px;background:#331f0c;display:flex;align-items:center;justify-content:center;font-size:20px"+(d.ganador?";box-shadow:0 0 10px #ffd66e":"");c.textContent=sx;gd.appendChild(c)});' +
-        'if(d.ganador){rs.textContent="¡GANASTE "+f(d.premioCOP)+"! (x"+d.mult+")";rs.style.color="#8fdc7a";flash("¡GANASTE "+f(d.premioCOP)+"!","#8fdc7a")}' +
-        'else{rs.textContent="Sin premio";rs.style.color="#c9a06a";flash("Sin premio","#c9a06a")}' +
-        'saldo=d.saldoUnidades!=null?(+d.saldoUnidades/100):Math.max(0,saldo-bet);ui();' +
-        'setTimeout(function(){ov.style.display="none";girando=false},1600);},850);}' +
-        'else{clearInterval(an);ov.style.display="none";girando=false;flash((d.error||"Rechazado"),"#ff8a7a");}' +
-        '})' +
-        '.catch(function(e){clearInterval(an);ov.style.display="none";girando=false;flash("ERROR DE RED","#ff8a7a")});' +
-        '}' +
-        'document.getElementById("btn_apostar").onclick=apostar;' +
-        'document.getElementById("btn_autoplay").onclick=function(){if(auto){clearInterval(auto);auto=null;this.textContent="AUTO ▶";}else{auto=setInterval(apostar,2600);this.textContent="DETENER ■"}};' +
-        '</script>' +
-        (token ? '' :
-        '<style>#hud_bar{display:none !important}</style>');
+      SK_STORAGE[gameId] = Object.assign({}, SK_STORAGE[gameId], { abyssToken: token, ts: Date.now() });
+    } catch (e) {}
+    let destino;
+    const lang = qs.get('lang') || 'es';
+    // MODO LAB (?lab=1): documento interno same-origin => el bridge ve CADA
+    // gameService (neteo COP real). Producción (default): redirect directo al
+    // embed upstream (configuración probada: el juego exacto carga 100%).
+    if (!qs.get('lab')) {
+      try {
+        const destinoLab = await obtenerDestino(gameId, req, { lang });
+        return res.redirect(302, destinoLab);
+      } catch (e) {
+        return res.status(200).type('html').send('<meta http-equiv="refresh" content="6"><body style="background:#000;color:#f6a91d;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">Abriendo ' + gameId + '…</body>');
+      }
+    }
+    try {
+      let destino = await obtenerDestino(gameId, req, { lang });
+      // ── SAME-ORIGEN TOTAL (la pieza que faltaba para el clone exacto) ──────
+      // Traemos la página del CLIENTE REAL de Pragmatic, reescribimos sus rutas
+      // a relativas bajo /ppg/<id>/up/... y la servimos via srcdoc (hereda
+      // NUESTRO origen). Resultado: CADA gameService/doSpin del juego pasa por
+      // el bridge (POST registrado abajo) ⇒ neteo COP con la matemática EXACTA
+      // de Pragmatic, sin overlays ni motores propios: es el juego auténtico.
+      const JAR0 = (typeof H.cookiePara === 'function') ? (H.cookiePara(gameId) || '') : '';
+      const CAB = { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', referer: UPSTREAM + '/' };
+      if (JAR0) CAB.cookie = JAR0;
+      const traerPagina = async (dest) => {
+        const r = await fetch(dest, { headers: CAB, redirect: 'manual', signal: AbortSignal.timeout(15000) });
+        let jar = JAR0;
+        const puestas = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
+        for (const c of puestas) {
+          const par = c.split(';')[0];
+          const nom = par.split('=')[0];
+          jar = jar.split('; ').filter((x) => x && x.split('=')[0] !== nom).concat(par).join('; ');
+        }
+        if (jar !== JAR0 && typeof H.guardarCookie === 'function') H.guardarCookie(gameId, jar);
+        return r.text();
+      };
+      let html = await traerPagina(destino);
+      // sesión muerta upstream: la página llega sin gameConfig ⇒ reabrir UNA vez
+      if (!/gameConfig: '/.test(html)) {
+        try { const cs = cacheSesionesDict(); if (cs && cs[gameId]) delete cs[gameId]; } catch (err) {}
+        destino = await obtenerDestino(gameId, req, { lang });
+        html = await traerPagina(destino);
+      }
+      // claves de la sesión servida → las consume el bridge (sessionKey completo)
+      try {
+        const mcgPG = /gameConfig: '([\s\S]*?)'/.exec(html);
+        if (mcgPG) {
+          const cfgObj = JSON.parse(mcgPG[1]);
+          const prev = SK_STORAGE[gameId] || {};
+          SK_STORAGE[gameId] = Object.assign({}, prev, {
+            mgckey: cfgObj.mgckey || prev.mgckey || '',
+            sessionKeyV2: (cfgObj.sessionKeyV2 && cfgObj.sessionKeyV2.length) ? cfgObj.sessionKeyV2 : (prev.sessionKeyV2 || []),
+            ts: Date.now()
+          });
+        }
+      } catch (err) {}
+      // reescritura same-origin: absolutas→relativas 'up/', root '/gs2c/'→'up/gs2c/'
+      const htmlRew = html
+        .split('https://demogamesfree.pragmaticplay.net/').join('up/')
+        .split('https://demogamesfree-asia.pragmaticplay.net/').join('up/')
+        .split('http://demogamesfree.pragmaticplay.net/').join('up/')
+        .replace(/(["'])\/gs2c\//g, '$1up/gs2c/')
+        .replace(/GAME_URL:""/g, 'GAME_URL:"up/gs2c/common/v3/games-html5/games/vs/' + gameId + '/"')
+        .replace(/GAME_URL_ALTERNATIVE:""/g, 'GAME_URL_ALTERNATIVE:"up/gs2c/common/v3/games-html5/games/vs/' + gameId + '/"');
+      // DOC puro: el cliente completo corre como documento propio (same-origin);
+      // CADA gameService cae en el bridge de abajo => neteo COP con la matemática
+      // EXACTA de Pragmatic. Sin wrappers, sin srcdoc, sin doble-decode.
+      // PATCH LOGO (hallazgo duro del literal): LoadLogoInfo puede quedar en
+      // retry eterno y JAMAS llama a LoadGame (boot trabado en step 0). Override
+      // con ruta fija misma-origin + LoadGame garantizado en onload/onerror.
+      const LOGO_BASE_IN = 'up/gs2c/common/v3/games-html5/operator_logos/';
+      const cfgInject = '<script>(function(){var fire=function(){try{if(window.__PP_LGFIRED)return;var c=document.querySelectorAll("canvas").length;if(c>0){window.__PP_LGFIRED=1;return;}if(window.Loader&&window.Loader.LoadGame){window.__PP_LGFIRED=1;window.Loader.LoadGame();}}catch(e){}};var wrap=function(){try{if(!window.UHTLogotype||window.__PP_WL)return;window.__PP_WL=1;var orig=UHTLogotype.LoadLogoInfo;UHTLogotype.LoadLogoInfo=function(name){try{orig&&orig.call(UHTLogotype,name);}catch(e){}setTimeout(fire,2500);};}catch(e){}};(function poll(){try{wrap()}catch(e){}if(!window.__PP_WL)setTimeout(poll,40);})();setTimeout(fire,8000);setTimeout(fire,15000);})();</script>';
       res.set('cache-control', 'no-store');
-      res.type('html').send(
-        '<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8">' +
-        '<meta name="viewport" content="width=device-width,initial-scale=1">' +
-        '<title>' + gameId + '</title>' +
-        '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:calc(100% - 56px);border:0}@media(max-width:640px){iframe{height:calc(100% - 50px)}}</style></head><body>' +
-        '<iframe src="' + destino + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>' +
-        hud +
-        '</body></html>');
+      res.type('html').send(htmlRew.replace(/<head[^>]*>/i, (x) => x + cfgInject));
     } catch (e) {
-      res.status(200).type('html').send('<meta http-equiv="refresh" content="6"><body style="background:#000;color:#f6a91d;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">Abriendo ' + gameId + '…</body>');
+      // último recurso: redirigir el iframe interno directo al upstream
+      try {
+        const destinoFB = await obtenerDestino(gameId, req, { lang });
+        return res.redirect(302, destinoFB);
+      } catch (e2) {
+        res.status(200).type('html').send('<meta http-equiv="refresh" content="6"><body style="background:#000;color:#f6a91d;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">Abriendo ' + gameId + '…</body>');
+      }
     }
   });
+
+  // HUD del shell: saldo COP real + GIRAR/AUTO que disparan el giro REAL del
+  // cliente Pragmatic (Space same-origin). El dinero lo mueve el bridge.
+  function hudShell(currency, token, balance, gameId, mo) {
+    return (
+      '<style>' +
+      '#hud_bar{position:fixed;left:0;right:0;bottom:0;z-index:99999;background:linear-gradient(180deg,rgba(10,7,2,.94),rgba(23,13,4,.97));border-top:2px solid #f6a91d;padding:8px 14px;display:flex;align-items:center;justify-content:center;gap:14px;font-family:system-ui,Segoe UI,sans-serif;box-shadow:0 -6px 24px #000a}' +
+      '#hud_bar .cel{background:#241505;border:1px solid #6b4522;border-radius:10px;padding:4px 12px;min-width:120px}' +
+      '#hud_bar .lbl{font-size:8px;letter-spacing:2px;color:#c9a06a}' +
+      '#hud_bar .val{font-size:16px;font-weight:800;color:#fff;white-space:nowrap}' +
+      '#hud_bar #btn_apostar{padding:10px 26px;border:0;border-radius:24px;background:radial-gradient(circle at 32% 28%,#fff3d6,#ffd66e 30%,#f6a91d 60%,#c67c08);color:#4a2c00;font-weight:900;font-size:15px;cursor:pointer;letter-spacing:1px;box-shadow:0 3px 0 #8a5406}' +
+      '#hud_bar #btn_autoplay{padding:10px 14px;border:2px solid #a06a2c;border-radius:10px;background:#1d1005;color:#ffedb8;font-weight:800;cursor:pointer;font-size:11px;letter-spacing:1px}' +
+      '#hud_bar .winflash{color:#8fdc7a;font-weight:800;font-size:12px;min-width:110px;text-align:center}' +
+      '</style>' +
+      '<div id="hud_bar">' +
+      '<div class="cel"><div class="lbl">SALDO DISPONIBLE ' + currency + '</div><div class="val" id="h_saldo">$ ' + (balance || '0') + '</div></div>' +
+      '<button id="btn_apostar">🎯 GIRAR</button>' +
+      '<button id="btn_autoplay">AUTO ▶</button>' +
+      '<div class="winflash" id="h_win"></div>' +
+      '</div>' +
+      '<script>window.__HAB="' + token + '";window.__HG="' + gameId + '";window.__MO=' + (mo ? '1' : '0') + ';</script>' +
+      '<script>' +
+      'var saldo=0,auto=null,girando=false;' +
+      'function f(n){return "$ "+Number(n).toLocaleString("es-CO",{minimumFractionDigits:2,maximumFractionDigits:2})}' +
+      'function ui(){document.getElementById("h_saldo").textContent=f(saldo);}' +
+      'function poll(){fetch("../../api/abyss/saldo-directo",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token:window.__HAB})}).then(function(r){return r.json()}).then(function(d){if(d&&d.saldo!=null){saldo=+d.saldo;ui();}}).catch(function(){})}' +
+      'poll();setInterval(poll,3000);' +
+      'function flash(t,color){var e=document.getElementById("h_win");e.textContent=t;e.style.color=color||"#8fdc7a";setTimeout(function(){e.textContent=""},2600);}' +
+      'function marco(){try{return document.getElementById("gframe").contentWindow}catch(e){return null}}' +
+      'function pulsaEspacio(){var w=marco();if(!w)return false;try{w.focus();["keydown","keyup"].forEach(function(t){var ev=new KeyboardEvent(t,{key:" ",code:"Space",keyCode:32,which:32,bubbles:true,cancelable:true});w.dispatchEvent(ev);try{w.document.dispatchEvent(ev)}catch(_){}});return true}catch(e){return false}}' +
+      'function apostar(){if(girando)return;girando=true;flash("Girando…","#ffd66e");if(!pulsaEspacio())flash("Usa el botón GIRAR del juego","#ffd66e");setTimeout(function(){girando=false},1200);}' +
+      'document.getElementById("btn_apostar").onclick=apostar;' +
+      'document.getElementById("btn_autoplay").onclick=function(){if(auto){clearInterval(auto);auto=null;this.textContent="AUTO ▶"}else{auto=setInterval(apostar,2800);apostar();this.textContent="DETENER ■"}};' +
+      'setTimeout(function(){try{var w=marco();if(!w)return;window.__WDTICK=(window.__WDTICK||0)+1;var st={step:w.LoadingStep,canvas:(w.document&&w.document.querySelectorAll("canvas").length)||0,key:(w.UHT_CONFIG&&w.UHT_CONFIG.GAME_URL)||"",pk:!!w.UHT_PACKAGES_INFO};window.__WDSTATE=st;if(parent.console&&parent.console.log)parent.console.log("[wd]"+JSON.stringify(st));}catch(e){}},4000);' +
+      '</script>' +
+      (token ? '' : '<style>#hud_bar{display:none !important}</style>')
+    );
+  }
 
   // ---- MONEY BRIDGE: intercepta SIEMPRE gameService bajo /ppg/ ----
   app.post(/\/ppg\/[^/]+\/(up\/)?gs2c\/ge\/v[34]\/gameService/, async (req, res) => {
@@ -170,7 +208,9 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
       // al servir /embed (el cliente del juego nunca lo envía por sí solo).
       const abyssToken = req.query.token || req.query.abyssToken || req.headers['x-abyss-token'] ||
         (almacenado && almacenado.abyssToken) || '';
-      const rutaGS = UPSTREAM + '/gs2c/ge/v3/gameService?nocache=' + Date.now();
+      // conservar la VERSION del gameService que usa el cliente (v3/v4)
+      const vVer = (req.originalUrl.match(/ge\/(v[34])\/gameService/) || [])[1] || 'v3';
+      const rutaGS = UPSTREAM + '/gs2c/ge/' + vVer + '/gameService?nocache=' + Date.now();
       const bridged = await gs2cBridge.proxyGameService({
         upstreamUrl: rutaGS,
         formBody,

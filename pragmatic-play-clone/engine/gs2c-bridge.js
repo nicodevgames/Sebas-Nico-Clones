@@ -51,7 +51,7 @@ async function proxyGameService({ upstreamUrl, formBody, abyssToken, gameId, pro
   const creditsPorCOP = conv.creditsPorCOP || 1000;
   // escala: el reporte del demo es en centavos-units (100000 = $1000.00). Multiplicador
   // para convertir units -> créditos y créditos -> COP está en creditsPorCOP.
-  const ssid = (formBody.mgckey || formBody.sessionKey || abyssToken).slice(0,60);
+  const ssid = (formBody.mgckey || formBody.sessionKey || mgckey || abyssToken || 'anon').slice(0,60);
   const saldoPrevio = loadSaldo(ssid);
 
   // 1) Pedir resultado auténtico a Pragmatic. El mgckey de la SESIÓN FRESCA es

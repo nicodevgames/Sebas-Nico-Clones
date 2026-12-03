@@ -284,6 +284,17 @@ app.get(/operator_logos\/logo_info\.js$/, (req, res) => {
   res.set('cache-control', 'public, max-age=3600');
   res.send(LOGO_INFO_JS);
 });
+// El manifiesto declara un src .png (ej: pplogo_generic.png); sin respuesta
+// de imagen el cliente entra en retry eterno de LoadLogoInfo y JAMAS llama
+// a LoadGame (pantalla en logo, step 0). Respondemos el PNG local.
+app.get(/operator_logos\/[^/]+\.png$/, (req, res) => {
+  const local = path.join(__dirname, 'public', 'covers', 'pplogo_generic.png');
+  if (fs.existsSync(local)) {
+    res.set('cache-control', 'public, max-age=3600');
+    return res.sendFile(local);
+  }
+  res.status(404).end();
+});
 
 // ══════════ NETEO POR GIRO (COP reales, configurable en /admin-config) ══════════
 // Lectura del archivo vivo data/neteo.json — el bridge lo consulta en CADA giro.
