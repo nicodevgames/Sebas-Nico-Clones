@@ -285,6 +285,25 @@ app.get(/operator_logos\/logo_info\.js$/, (req, res) => {
   res.send(LOGO_INFO_JS);
 });
 
+// ══════════ NETEO POR GIRO (COP reales, configurable en /admin-config) ══════════
+// Lectura del archivo vivo data/neteo.json — el bridge lo consulta en CADA giro.
+function leerNeteo() {
+  return storage.leer('neteo', { activo: false, copsPorCredito: 500, minBetCOP: 200, redondeo: 50 });
+}
+app.get('/api/neteo/config', (req, res) => res.json(leerNeteo()));
+app.post('/api/neteo/config', (req, res) => {
+  const d = leerJson(req);
+  const actual = leerNeteo();
+  const nueva = {
+    activo: d.activo != null ? !!d.activo : actual.activo,
+    copsPorCredito: +d.copsPorCredito > 0 ? +d.copsPorCredito : actual.copsPorCredito,
+    minBetCOP: +d.minBetCOP > 0 ? +d.minBetCOP : actual.minBetCOP,
+    redondeo: +d.redondeo > 0 ? +d.redondeo : actual.redondeo
+  };
+  storage.guardar('neteo', nueva);
+  res.json({ ok: true, neteo: nueva, nota: 'Aplica al próximo giro. copsPorCredito = COP por cada $1 de crédito del juego.' });
+});
+
 // caratulas oficiales (simbolo -> url de imagen real de Pragmatic)
 app.get('/caratulas.json', (req, res) => {
   try { res.sendFile(path.join(__dirname, 'engine', 'caratulas.json')); }

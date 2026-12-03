@@ -44,6 +44,19 @@ td input{width:70px;padding:4px 6px;font-size:12px}
     <button class=btn onclick="saveTicket()">💾 GUARDAR TICKETS</button>
     <div class=msg id=m2></div>
   </div>
+  <div class="card">
+    <h3>💰 NETEO POR GIRO (COP reales)</h3>
+    <div class=row style="display:flex;align-items:center;gap:10px">
+      <label style="margin:0">NETEO ACTIVO (mueve COP en el hub por cada giro)</label>
+      <input type=checkbox id=n_act style="width:22px;height:22px;accent-color:#e8960f">
+    </div>
+    <div class=row><label>COPS POR CRÉDITO (cuántos COP vale $1 del juego; ej: 500 → apuesta $2.00 = $1.000 COP)</label><input type=number step=1 min=1 id=n_conv></div>
+    <div class=row><label>REDONDEO de montos (múltiplos; ej: 50 → $1.230 ⇒ $1.250)</label><input type=number step=1 min=1 id=n_round></div>
+    <div class=row><label>APUESTA MÍNIMA visible (COP, HUD del juego)</label><input type=number step=50 min=0 id=n_min></div>
+    <button class=btn onclick="saveNeteo()">💾 GUARDAR NETEO</button>
+    <div class=msg id=m4></div>
+    <div style="font-size:10px;color:#6b5426;margin-top:6px">Con neteo activo: cada giro debita/credita COP reales del ledger del hub (token de sesión del jugador). doInit/reset no mueve plata.</div>
+  </div>
 </div>
 
 <div class="card" style="max-width:1100px;margin-top:16px">
@@ -61,6 +74,10 @@ async function init(){
   const g=await j('/api/admin/config');
   $('#g_rtp').value=g.global.rtpFactor;$('#g_cap').value=g.global.maxWinCapX;$('#g_hit').value=g.global.hitBoost||1;
   $('#t_giros').value=g.ticket.girosDefault;$('#t_precio').value=g.ticket.precioCOP;$('#t_seg').value=g.ticket.segundosPorGiro;
+  try{
+    const n=await j('/api/neteo/config');
+    $('n_act').checked=!!n.activo;$('n_conv').value=n.copsPorCredito;$('n_round').value=n.redondeo;$('n_min').value=n.minBetCOP;
+  }catch(e){}
   GAMES=g.games;render('');
 }
 function $(i){return document.getElementById(i)}
@@ -79,6 +96,11 @@ async function saveGlobal(){
 async function saveTicket(){
   const r=await j('/api/ticket/config',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({girosDefault:+$('t_giros').value,precioCOP:+$('t_precio').value,segundosPorGiro:+$('t_seg').value})});
   $('m2').textContent=r.ok?'✅ Guardado':'❌ '+JSON.stringify(r);
+}
+async function saveNeteo(){
+  const r=await j('/api/neteo/config',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({activo:$('n_act').checked,copsPorCredito:+$('n_conv').value,redondeo:+$('n_round').value,minBetCOP:+$('n_min').value})});
+  $('m4').textContent=(r.ok?'✅ Neteo guardado — '+(r.neteo.activo?'ACTIVO, aplica al próximo giro':'INACTIVO (solo observación)'):'❌ '+JSON.stringify(r));
+  $('m4').style.color=r.ok?'#8fdc7a':'#ff8a7a';
 }
 async function saveOne(id){
   const rf=$('rf_'+id).value,cap=$('cap_'+id).value;

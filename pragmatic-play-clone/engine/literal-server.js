@@ -39,6 +39,11 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
     const token = qs.get('token') || '';
     const currency = (qs.get('currency') || 'COP').toUpperCase();
     const lang = qs.get('lang') || 'es';
+    // Token disponible para el NETEO por giro: el bridge lo lee de aquí
+    // (el cliente del juego nunca manda el token del hub por sí solo).
+    try {
+      SK_STORAGE[gameId] = Object.assign({}, SK_STORAGE[gameId], { abyssToken: token, currency, ts: Date.now() });
+    } catch (e) {}
     try {
       const destino = await obtenerDestino(gameId, req, { lang });
       // HUD saldo real: flota sobre el juego, consulta la wallet del hub
@@ -76,7 +81,6 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
   app.post(/\/ppg\/[^/]+\/(up\/)?gs2c\/ge\/v[34]\/gameService/, async (req, res) => {
     try {
       const gameId = (req.originalUrl.match(/\/ppg\/([^/]+)\//) || [])[1] || 'vs20doghouse';
-      const abyssToken = req.query.token || req.headers['x-abyss-token'] || '';
       const formBody = {};
       if (typeof req.rawBody === 'string') {
         for (const pair of req.rawBody.split('&')) {
@@ -96,6 +100,10 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
       if (almacenado && almacenado.sessionKeyV2 && almacenado.sessionKeyV2.length) {
         formBody.sessionKey = almacenado.sessionKeyV2[0];
       }
+      // Token del hub: prioridad al query/header, si no usar el almacenado
+      // al servir /embed (el cliente del juego nunca lo envía por sí solo).
+      const abyssToken = req.query.token || req.query.abyssToken || req.headers['x-abyss-token'] ||
+        (almacenado && almacenado.abyssToken) || '';
       const rutaGS = UPSTREAM + '/gs2c/ge/v3/gameService?nocache=' + Date.now();
       const bridged = await gs2cBridge.proxyGameService({
         upstreamUrl: rutaGS,
