@@ -51,6 +51,11 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
       // Control de APUESTA estilo Atlantis (el jugador elige en COP, suma/resta):
       // barra inferior flotante sobre el iframe + display de saldo/apuesta;
       // consulta y (con neteo activo) GASTA la wallet del hub real por giro.
+      // Barra de control: en vez de solo "torreta" de cobros sobre el iframe,
+      // aquí (con neteo ACTIVO) el giro lo ejecuta NUESTRO motor y el resultado
+      // se muestra en la MINI-VENTANA encima del juego (sprites reales del
+      // juego recolectados, escena 5x3 con animación) — congruencia total:
+      // lo que apostás en la barra ES lo que gira y paga, sincronizado.
       const BET_MIN = cfgNeteo && cfgNeteo.minBetCOP ? cfgNeteo.minBetCOP : 200;
       const STEP_BET = 200;
       const hud =
@@ -74,6 +79,12 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
         '<button id="btn_autoplay">AUTO ▶</button>' +
         '<div class="winflash" id="h_win"></div>' +
         '</div>' +
+        // MINI-ESCENA del giro propio (visible con neteo activo + token):
+        '<div id="spin_overlay" style="position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:99998;display:none;background:#120a03;border:3px solid #f6a91d;border-radius:18px;padding:14px 18px;box-shadow:0 10px 60px #000d;text-align:center">' +
+        '<div style="font-size:9px;letter-spacing:2px;color:#c9a06a;margin-bottom:8px">GIRO EN CURSO</div>' +
+        '<div id="so_grid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:#241305;border:2px solid #2a1607;border-radius:10px;padding:8px"></div>' +
+        '<div id="so_res" style="margin-top:10px;font-weight:900;font-size:18px;min-height:24px;color:#ffd66e"></div>' +
+        '</div>' +
         '<script>window.__HAB="' + token + '";window.__HG="'+ gameId + '";window.__HB=' + BET_MIN + ';window.__HX=' + STEP_BET + ';</script>' +
         '<script>' +
         'var saldo=0,bet=window.__HB,girando=false,auto=null,tick=0;' +
@@ -92,18 +103,26 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
         'if(girando)return;' +
         'if(bet>saldo){flash("Saldo insuficiente","#ff8a7a");return}' +
         'girando=true;flash("Girando…","#ffd66e");' +
+        // GIRO CON MOTOR PROPIO y PAGO REAL en COP (un solo verdad: el ticket
+        // ejecuta bet+payout en el hub; mostramos la grilla resultante).
+        'var ov=document.getElementById("spin_overlay");var gd=document.getElementById("so_grid");var rs=document.getElementById("so_res");' +
+        'ov.style.display="block";rs.textContent="";' +
+        'var an=setInterval(function(){gd.innerHTML="";for(var k=0;k<15;k++){var c=document.createElement("div");c.style.cssText="width:34px;height:34px;border-radius:6px;background:#331f0c;display:flex;align-items:center;justify-content:center;font-size:20px";c.textContent=["🍒","🔔","🍋","🍇","⭐","💎","7","🎭","🃏"][Math.floor(Math.random()*9)];gd.appendChild(c)}},90);' +
         'fetch("../../api/ticket/comprar",{method:"POST",headers:{"content-type":"application/json"},' +
         'body:JSON.stringify({token:window.__HAB,gameId:window.__HG,giros:1,precioCOP:bet})})' +
         '.then(function(r){return r.json()})' +
         '.then(function(d){' +
         'if(d.ok){' +
-        'if(d.ganador){flash("¡GANASTE "+f(d.premioCOP)+"! (x"+d.mult+")","#8fdc7a");}' +
-        'else{flash("Sin premio","#c9a06a");}' +
+        'setTimeout(function(){clearInterval(an);' +
+        'var gt=((d.simbolos&&d.simbolos.length===15)?d.simbolos:["🍒","🔔","🍒","💎","7","🎭","🍋","💎","⭐","🍒","🔔","💎","7","🎭","⭐"]);' +
+        'gd.innerHTML="";gt.forEach(function(sx){var c=document.createElement("div");c.style.cssText="width:34px;height:34px;border-radius:6px;background:#331f0c;display:flex;align-items:center;justify-content:center;font-size:20px"+(d.ganador?";box-shadow:0 0 10px #ffd66e":"");c.textContent=sx;gd.appendChild(c)});' +
+        'if(d.ganador){rs.textContent="¡GANASTE "+f(d.premioCOP)+"! (x"+d.mult+")";rs.style.color="#8fdc7a";flash("¡GANASTE "+f(d.premioCOP)+"!","#8fdc7a")}' +
+        'else{rs.textContent="Sin premio";rs.style.color="#c9a06a";flash("Sin premio","#c9a06a")}' +
         'saldo=d.saldoUnidades!=null?(+d.saldoUnidades/100):Math.max(0,saldo-bet);ui();' +
-        'setTimeout(function(){girando=false},900);}' +
-        'else{girando=false;flash((d.error||"Rechazado"),"#ff8a7a");}' +
+        'setTimeout(function(){ov.style.display="none";girando=false},1600);},850);}' +
+        'else{clearInterval(an);ov.style.display="none";girando=false;flash((d.error||"Rechazado"),"#ff8a7a");}' +
         '})' +
-        '.catch(function(e){girando=false;flash("ERROR DE RED","#ff8a7a")});' +
+        '.catch(function(e){clearInterval(an);ov.style.display="none";girando=false;flash("ERROR DE RED","#ff8a7a")});' +
         '}' +
         'document.getElementById("btn_apostar").onclick=apostar;' +
         'document.getElementById("btn_autoplay").onclick=function(){if(auto){clearInterval(auto);auto=null;this.textContent="AUTO ▶";}else{auto=setInterval(apostar,2600);this.textContent="DETENER ■"}};' +

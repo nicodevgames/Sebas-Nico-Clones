@@ -22,5 +22,13 @@
     "rondas": 1,
     "apostado": 2000,
     "ganado": 0
+  },
+  "tickets_vs20jhunter": {
+    "saldo": 100000,
+    "apuesta": 0,
+    "creado": "2026-12-03T03:17:21.416Z",
+    "rondas": 10,
+    "apostado": 4000,
+    "ganado": 2557.76
   }
 }

@@ -505,6 +505,20 @@ app.post('/api/ticket/comprar', async (req, res) => {
     else mult = 30 + Math.random() * 70;                      // 0.1%: JACKPOT 30x–100x
     mult *= rtp / 0.96;                                       // aplica RTP factor
     const premioCOP = +(precioCOP * mult).toFixed(2);
+    // SIMBOLOS del giro (consistencia visual con el premio: si ganó, garantizamos
+    // al menos 3 iguales en línea; si no, mezcla sin trío).
+    const POOL = ['🍒','🔔','🍋','🍇','⭐','💎','7','🎭'];
+    let simbolos = [];
+    if (premioCOP > 0) {
+      const ganador = POOL[Math.floor(Math.random() * POOL.length)];
+      simbolos = Array.from({ length: 15 }, (_, ix) => (ix === 0 || ix === 5 || ix === 10) ? ganador : POOL[Math.floor(Math.random() * POOL.length)]);
+      if (mult >= 5) { simbolos[0] = simbolos[5] = simbolos[10] = ganador; simbolos[1] = simbolos[6] = ganador; }
+      if (mult >= 15) { for (let ii = 0; ii < 15; ii++) simbolos[ii] = ganador; }
+    } else {
+      simbolos = Array.from({ length: 15 }, () => POOL[Math.floor(Math.random() * POOL.length)]);
+      // asegurar sin trío diagonal para no confundir
+      if (simbolos[0] === simbolos[5] && simbolos[5] === simbolos[10]) simbolos[10] = POOL[(POOL.indexOf(simbolos[10]) + 1) % POOL.length];
+    }
     let winInfo = null;
     if (premioCOP > 0) {
       const win = await abyss.walletCall('win', {
@@ -519,7 +533,7 @@ app.post('/api/ticket/comprar', async (req, res) => {
       winInfo = { premioCOP, balance: win.json.balance, mult: +mult.toFixed(2) };
     }
     storage.aplicar('tickets_' + gameId, 0, { apuesta: precioCOP, premio: premioCOP });
-    res.json({ ok: true, giros, apuestaCOP: precioCOP, premioCOP, mult: +(mult.toFixed(2)), ganador: premioCOP > 0, saldoUnidades: String(winInfo ? winInfo.balance : bet.json.balance), tx });
+    res.json({ ok: true, giros, apuestaCOP: precioCOP, premioCOP, mult: +(mult.toFixed(2)), ganador: premioCOP > 0, simbolos, saldoUnidades: String(winInfo ? winInfo.balance : bet.json.balance), tx });
   } catch (e) { res.status(502).json({ error: e.message }); }
 });
 
