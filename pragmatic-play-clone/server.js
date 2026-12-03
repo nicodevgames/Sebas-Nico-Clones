@@ -273,6 +273,17 @@ app.get('/literal/:gameId', async (req, res) => {
   const qs = new URLSearchParams({ token: req.query.token || '', currency: req.query.currency || 'COP', playerId: req.query.playerId || '', operatorId: req.query.operatorId || '' }).toString();
   res.redirect(`/ppg/${gameId}/page?${qs}`);
 });
+// Manifiesto del logo del operador en CUALQUIER variante de URL: el loader de
+// la pagina arma la ruta con aritmetica de split y puede pedirlo incluso en
+// la raiz del dominio del casino; sin respuesta ejecutable el logo entra en
+// retry eterno y NUNCA llama a LoadGame (barra congelada).
+const LOGO_INFO_JS = 'var UHTLogotypeInfo={"generic":{"src":"pplogo_generic.png","bg":"#000000","fit":"shrink"},"pp-slots":{"src":"pplogo_generic.png","bg":"#000000","fit":"shrink"}};\nUHT_ForceClickForSounds=true;UHT_STILLCHECKMONEYONSPIN=true;';
+app.get(/operator_logos\/logo_info\.js$/, (req, res) => {
+  res.set('content-type', 'application/javascript; charset=utf-8');
+  res.set('cache-control', 'public, max-age=3600');
+  res.send(LOGO_INFO_JS);
+});
+
 // caratulas oficiales (simbolo -> url de imagen real de Pragmatic)
 app.get('/caratulas.json', (req, res) => {
   try { res.sendFile(path.join(__dirname, 'engine', 'caratulas.json')); }

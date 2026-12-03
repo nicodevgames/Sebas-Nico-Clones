@@ -1,15 +1,47 @@
-# ESTADO AUTOARRANQUE LITERAL (post 86108cb) — LEER ANTES DE SEGUIR
+# ESTADO LITERAL/EMBED — leer antes de tocar (post-maratón de debugging)
 
-## Contexto del problema "juego congelado en el logo"
-Causa raíz confirmada con navegador headless + instrumentación:
-1. `parseOnlineConfig` del boot exige URLs ABSOLUTAS (`.split('//')...substring`).
-   Con configs relativas crashea en silencio y el boot se traga el canal.
-2. Cualquier inyección DUAL (manager-echo + push + watchdog simultáneos)
-   genera DOS pipelines de carga → segundo `ServerInterface` sin `configFile`
-   → crash `ParseConfigFile`(reading 'split') / `internalContinueImporting`
-   (reading 'transform') y barra congelada ~50%.
-3. El loader CONFIBLE es el de la PÁGINA (bloque gigante inline): offline +
-   GAME_URL precargado funcionó siempre (histórico `/lgl`, snapshots mm2).
+## SITUACIÓN ACTUAL (lo que VE el jugador)
+`/ppg/:id/page` intenta el LITERAL (cliente Pragmatic embebido con nuestros
+endpoints). Si a los 7 s no hay canvas, salta SOLO al EMBED directo de la
+misma sesión (`html5Game.do` upstream) — **verificado headless: GAME PLAYING
+en 25 s, step 4, build.js + gameService OK**. El jugador nunca queda en logo.
+
+## Hallazgos duros del literal (por qué sigue en WIP)
+Instrumentado con Chromium + stack traces:
+1. `parseOnlineConfig` del BOOT exige URLs ABSOLUTAS (split('//').substring);
+   rutas relativas revientan en silencio y el boot se traga el canal.
+2. La página upstream trae NATIVO `Html5GameManager.init` con config
+   relativa; inyectar un SEGUNDO init la pisa (pierde claves nativas) →
+   crashes `MenuWindowController*.Awake reading 'transform'`.
+3. Creador del bloqueo más persistente: `UHTLogotype.LoadLogoInfo` arma la
+   URL del logo con aritmética `splice(indexOf(SYMBOL)-2)`; en nuestro
+   hosting pide `https://infinite-abyss.com/operator_logos/logo_info.js`
+   (SPA HTML → MIME inválido) en retry ETERNO y **jamás llega a
+   OnLogoInfoLoaded→LoadGame**. Mitigado doble: ruta catch-all
+   `operator_logos/logo_info.js` en server.js (200 JS) + watchdog/embed.
+4. Mejor intento literal completo (push absoluto) llegó a step3/quizá 4
+   intermitente; los técnicos siguen en el DOC de git-history.
+
+## COMPONENTES VIVOS HOY
+- EMBED fallback en literal-server (7 s, `window.__PP_EMBED`).
+- `logo_info.js` catch-all (server.js).
+- Wallet bridge (gs2c-bridge): Operativo para doInit/doSpin validado por
+  handshakes sintéticos; el ACOPLE cookie-viva del literal queda PENDIENTE
+  hasta resolver (1)-(3) del todo.
+- covers: 233 PNGs propios + 125 arte hub — sincronizado con el hub.
+
+## ARRANQUE
+```bash
+cd /root/Sebas-Nico-Clones/pragmatic-play-clone
+node --check engine/literal-server.js && node --check server.js
+kill $(ss -tlpn | grep ':3100' | grep -oP 'pid=\K[0-9]+' | head -1) 2>/dev/null
+setsid nohup node server.js > /tmp/ppserver.log 2>&1 &
+```
+## PRÓXIMO PASO sugerido (para desbloquear wallet-literal)
+Investigar por qué `LoadLogoInfo` pierde el host (usar datapath RELATIVO en
+listener + mantener absolutizer SOLO para boot) — testeado upstream-direct
+funciona; replicar sus condiciones exactas (snapshot verify_up en /root).
+
 
 ## Config final en disco (literal-server.js, función /ppg/:gameId/page)
 - reescritura `up/gs2c/` (igual que siempre) + `no-store` + recovery unlogged.

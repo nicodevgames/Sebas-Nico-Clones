@@ -151,19 +151,36 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
         const destino2 = await obtenerDestino(gameId, req);
         html = await (await fetch(destino2, { headers: cabecerasUp })).text();
       }
-      // Extraer el gameConfig embebido y guardar sessionKey/mgckey para el bridge
-      // MODO MINIMALISTA: cero inyecciones JS. La página upstream standalone se
-      // orquesta sola: su boot en onLoad (sin sendToAdapter = rama offline)
-      // parsea el gameConfig embebido, arma UHT_SCRIPTS con URLs RELATIVAS
-      // resueltas contra esta página (nuestro proxy) y llama loadGame().
-      // Intervenciones previas (manager/push/watchdog) creaban pipelines
-      // duplicados -> crashes intermitentes en el import (ParseConfigFile /
-      // internalContinueImporting) y barra congelada.
+      // ── MANAGER OFICIAL (receta /lgl, la que históricamente funcionó) ──
+      // La consola del jugador lo confirmó: html5-script-external responde el
+      // handshake PERO con args:{} vacío cuando nadie llama a init() → el
+      // loader recibe un sobre vacío → pantalla negra. Le damos la config:
+      // URLs ABSOLUTAS (parseOnlineConfig hace split('//').substring) con
+      // gameService/statistics apuntando a NUESTRO bridge (wallet), datapath
+      // verbatim (assets van a upstream... solo estos endpoints pasan por
+      // nosotros), y el loader de página como mecanismo exclusivo de arranque.
+      let cfgInject = '';
+      let mgrInject = '';
       const mcg = /gameConfig: '([\s\S]*?)'/.exec(html);
       if (mcg) {
         try {
           const cfgObj = JSON.parse(mcg[1]);
           if (cfgObj.mgckey) SK_STORAGE[gameId] = { mgckey: cfgObj.mgckey, sessionKeyV2: cfgObj.sessionKeyV2 || [], ts: Date.now() };
+          const PUB = process.env.PUBLIC_PP_BASE || 'https://infinite-abyss.com/pp';
+          // SIN segundo init (pisaba la config nativa más rica y rompía el
+          // menú interno). En su lugar: ABSOLUTIZAR textualmente el init
+          // NATIVO de la página (parseOnlineConfig del boot exige scheme),
+          // Conservando TODAS las claves nativas (requirements, etc).
+          mgrInject = '';
+          cfgInject = '';
+          // Watchdog SOLO-DEADLOCK: dispara LoadGame si a los 9s el handshake
+          // siga en LoadingStep 0 (una carga sana ya va por step>=2 al 10s).
+          cfgInject = '<script>window.addEventListener("load",function(){setTimeout(function(){try{' +
+            'if(window.LoadingStep===0&&!(window.UHT_GAME_CONFIG_SRC&&Object.keys(window.UHT_GAME_CONFIG_SRC).length>0)&&document.querySelectorAll("canvas").length===0&&window.Loader&&window.Loader.LoadGame&&window.UHT_CONFIG){' +
+            'window.UHT_CONFIG.GAME_URL=window.UHT_CONFIG.GAME_URL||"' + B + '/gs2c/common/v3/games-html5/games/vs/' + gameId + '/desktop/";' +
+            'window.UHT_CONFIG.GAME_URL_ALTERNATIVE=window.UHT_CONFIG.GAME_URL_ALTERNATIVE||window.UHT_CONFIG.GAME_URL;' +
+            'window.Loader.LoadGame();' +
+            '}}catch(e){}},9000);});</script>';
         } catch (_) {}
       }
       const rewBase = html
@@ -176,20 +193,30 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
       // datapath relativo incluyendo desktop/ (el bootstrap solo existe ahí;
       // sin desktop = 404 eterno = logo trabado).
       const relDesk = B + '/gs2c/common/v3/games-html5/games/vs/' + gameId + '/desktop/';
-      const rewConPrefill = rewBase
+      const PUB = process.env.PUBLIC_PP_BASE || 'https://infinite-abyss.com/pp';
+      const PREF_ABS = PUB + '/ppg/' + gameId + '/';
+      let rewStage = rewBase
         .replace(/GAME_URL:""/, 'GAME_URL:"' + relDesk + '"')
         .replace(/GAME_URL_ALTERNATIVE:""/, 'GAME_URL_ALTERNATIVE:"' + relDesk + '"');
-      // WATCHDOG ÚNICO-INICIADOR: el reliable loader es el de la PÁGINA.
-      // En run_bootstrap_no_responde, forzamos su LoadGame offline UNA sola
-      // vez (el propio flag del boot: PLATFORM_APPENDED evita duplicar ruta).
-      // Sin push/managers: un solo pipeline = sin crashes de import.
-      const rewFinal = rewConPrefill.replace(/<\/body>/i,
+      // ABSOLUTIZADOR con alcance: SOLO dentro de cada Html5GameManager.init(...)
+      // nativo de la página. El parser del boot (parseOnlineConfig) exige
+      // scheme:// (split('//').substring) — las rutas relativas queproduce
+      // nuestro rewriting lo revientan. Preserva TODAS las claves nativas.
+      rewStage = rewStage.replace(/Html5GameManager\.init\(([\s\S]*?)\}\);/g, (bloque) =>
+        bloque.replace(/([\\"'])up\/gs2c\//g, '$1' + PREF_ABS + 'up/gs2c/')
+      );
+      const rewFinal = rewStage.replace(/<\/head>/i, (m) =>
+        '<script>window.__PP_EMBED=' + JSON.stringify(String(destino || '')).replace(/</g, '\\u003c') + ';</script>' +
         '<script>window.addEventListener("load",function(){setTimeout(function(){try{' +
-        'if(document.querySelectorAll("canvas").length===0&&window.Loader&&window.Loader.LoadGame&&window.UHT_CONFIG){' +
-        'window.UHT_CONFIG.GAME_URL=window.UHT_CONFIG.GAME_URL||"' + relDesk + '";' +
-        'window.UHT_CONFIG.GAME_URL_ALTERNATIVE=window.UHT_CONFIG.GAME_URL_ALTERNATIVE||window.UHT_CONFIG.GAME_URL;' +
-        'window.Loader.LoadGame();' +
-        '}}catch(e){}},8000);});</script></body>');
+        // WATCHDOG anti-logo: el logo del operador puede caer en retry eterno
+        // y nunca llegar a OnLogoInfoLoaded->LoadGame. A los 7s, si sigue en
+        // step 0, saltamos al EMBED directo de ESTA misma sesion (verificado:
+        // carga y reproduce al 100%) — el jugador nunca queda mirando el logo.
+        'if(window.LoadingStep===0&&document.querySelectorAll("canvas").length===0){' +
+        'if(window.__PP_EMBED){location.replace(window.__PP_EMBED);return;}' +
+        'if(window.Loader&&window.Loader.LoadGame&&window.UHT_CONFIG){' +
+        'window.UHT_CONFIG.GAME_URL="' + relDesk + '";window.UHT_CONFIG.GAME_URL_ALTERNATIVE=window.UHT_CONFIG.GAME_URL_ALTERNATIVE||"'+ relDesk+'";window.Loader.LoadGame();}' +
+        '}}catch(e){}},7000);});</script>' + m);
       // nunca cacheada: el mgckey embebido vive ~10min; una page vieja congela
       // el juego en el logo con sesion muerta
       res.set('cache-control', 'no-store');
