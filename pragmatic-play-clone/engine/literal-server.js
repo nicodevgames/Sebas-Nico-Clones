@@ -32,15 +32,40 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
   // el juego carga libre. El juego vive bajo el dominio del casino.
   app.get('/ppg/:gameId/embed', async (req, res) => {
     const gameId = String(req.params.gameId || 'vs20doghouse').replace(/[^a-z0-9-]/gi, '');
+    // Token/saldo COP del jugador (launch del hub) + idioma (es por defecto:
+    // el cliente de Pragmatic renderiza APUESTA/CRÉDITO en español como los
+    // operadores AR, solo que nosotros mostramos pesos colombianos).
+    const qs = new URLSearchParams(req.originalUrl.split('?')[1] || '');
+    const token = qs.get('token') || '';
+    const currency = (qs.get('currency') || 'COP').toUpperCase();
+    const lang = qs.get('lang') || 'es';
     try {
-      const destino = await obtenerDestino(gameId, req);
+      const destino = await obtenerDestino(gameId, req, { lang });
+      // HUD saldo real: flota sobre el juego, consulta la wallet del hub
+      // (ledger Abyss) con el token de sesión. Si no hay token, se oculta.
+      const hud =
+        '<div id="hudcop" style="position:fixed;top:8px;right:10px;z-index:99999;display:' + (token ? 'flex' : 'none') + ';align-items:center;gap:10px;background:rgba(0,0,0,.82);border:1px solid #f6a91d;border-radius:14px;padding:6px 14px;font-family:system-ui,Segoe UI,sans-serif;box-shadow:0 4px 18px #000c">' +
+        '<div style="text-align:right;line-height:1.15">' +
+        '<div style="font-size:9px;letter-spacing:2px;color:#c9a06a">SALDO DISPONIBLE ' + currency + '</div>' +
+        '<div id="hudval" style="font-size:18px;font-weight:800;color:#fff">$ ' + (qs.get('balance') || '0') + '</div>' +
+        '</div>' +
+        '<div style="font-size:9px;letter-spacing:1px;color:#8fdc7a;text-align:left">APUESTA MÍNIMA<br><b style="font-size:12px;color:#ffd66e">$ 200 ' + currency + '</b></div>' +
+        '</div>' +
+        (token ?
+        '<script>(function poll(){' +
+        'fetch("../../api/abyss/saldo-directo",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({token:"' + token + '"})})' +
+        '.then(function(r){return r.json()})' +
+        '.then(function(d){var v=d&&d.saldo!=null?d.saldo:null;var el=document.getElementById("hudval");if(el&&v!=null)el.textContent="$ "+Number(v).toLocaleString("es-CO",{minimumFractionDigits:2,maximumFractionDigits:2});})' +
+        '.catch(function(){});' +
+        'setTimeout(poll,4000);})();</script>' : '');
       res.set('cache-control', 'no-store');
       res.type('html').send(
-        '<!doctype html><html><head><meta charset="utf-8">' +
+        '<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8">' +
         '<meta name="viewport" content="width=device-width,initial-scale=1">' +
         '<title>' + gameId + '</title>' +
         '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head><body>' +
         '<iframe src="' + destino + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>' +
+        hud +
         '</body></html>');
     } catch (e) {
       res.status(200).type('html').send('<meta http-equiv="refresh" content="6"><body style="background:#000;color:#f6a91d;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">Abriendo ' + gameId + '…</body>');
@@ -158,14 +183,11 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
   });
 
   // ---- Página del juego ----
-  // DECISIÓN OPERATIVA: la /page REDIRIGE directo al wrapper same-origin
-  // (/embed) — misma sesión de Pragmatic, servida bajo el dominio del casino
-  // (compatible con CSP frame-src 'self' del lobby, igual que los operadores).
-  // El literal "puro" quedó documentado en ESTADO-LITERAL.md para retomarlo
-  // cuando se resuelva el handshake del boot (parseOnlineConfig/absolutes).
-  app.get('/ppg/:gameId/page', async (req, res) => {
+  // Preserva token/currency/lang del launch del hub (los necesitamos en embed
+  // para el HUD de saldo COP y el idioma español del cliente).
+  app.get('/ppg/:gameId/page', (req, res) => {
     const gameId = String(req.params.gameId || 'vs20doghouse').replace(/[^a-z0-9-]/gi, '');
-    return res.redirect(302, 'embed');
+    return res.redirect(302, 'embed?' + (req.originalUrl.split('?')[1] || ''));
   });
 
   /* ─── LITERAL (WIP, referencia) ───

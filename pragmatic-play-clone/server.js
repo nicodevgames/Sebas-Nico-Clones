@@ -89,6 +89,7 @@ const HOSTS = [
 
 async function obtenerDestino(juego, req, opts) {
   const o = opts || {};
+  const lang = o.lang || (req && req.query && req.query.lang) || 'es';
   const c = cacheSesiones[juego];
   if (!o.interno && c && Date.now() - c.ts < 480000) return c.destino;
   if (o.interno && c && Date.now() - c.ts < 480000 && c.validado) return c.destino;
@@ -104,7 +105,7 @@ async function obtenerDestino(juego, req, opts) {
     // asi ningun openGame.do interno mata la sesion activa del jugador.
     let jar = o.interno ? '' : ((c && c.cookie) || '');
     try {
-      const r = await fetch(host + '/gs2c/openGame.do?gameSymbol=' + juego + '&jurisdiction=99&lang=en', { headers: cabeceras(req, jar), redirect: 'manual' });
+      const r = await fetch(host + '/gs2c/openGame.do?gameSymbol=' + juego + '&jurisdiction=99&lang=' + encodeURIComponent(lang), { headers: cabeceras(req, jar), redirect: 'manual' });
       jar = jarAplicar(jar, r);
       const destino = r.headers.get('location');
       if (destino) {
@@ -884,8 +885,8 @@ app.get(/\/(game\/sounds|GUI_sounds)\.(ogg|mp3)$/, (req, res) => {
 });
 
 let sesion = null;
-async function abrirSesion(symbol) {
-  const r = await fetch(DEMO + '/gs2c/openGame.do?gameSymbol=' + encodeURIComponent(symbol) + '&jurisdiction=99&lang=en', { redirect: 'manual', headers: cabeceras({ headers: {} }, cookieDeJuego(symbol)) });
+async function abrirSesion(symbol, lang) {
+  const r = await fetch(DEMO + '/gs2c/openGame.do?gameSymbol=' + encodeURIComponent(symbol) + '&jurisdiction=99&lang=' + encodeURIComponent(lang || 'es'), { redirect: 'manual', headers: cabeceras({ headers: {} }, cookieDeJuego(symbol)) });
   const loc = r.headers.get('location') || '';
   const m = /mgckey=([^&]+)/.exec(loc) || /mgckey=([^&]+)/.exec(await r.text());
   const jar = jarAplicar(cookieDeJuego(symbol), r);
