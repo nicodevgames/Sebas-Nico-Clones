@@ -294,7 +294,7 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
     else if (rest.startsWith('gs2c/')) up += '/gs2c/' + rest.slice(5);
     else if (rest.startsWith('cj/')) up += '/gs2c/common/js/' + rest.slice(3);
     else if (rest.startsWith('logo/')) up += '/gs2c/common/v3/games-html5/operator_logos/' + rest.slice(5);
-    else if (rest.startsWith('up/')) up += '/gs2c/' + rest.slice(3);
+    else if (rest.startsWith('up/')) up += '/' + rest.slice(3);
     else if (rest.startsWith('root/')) up += '/gs2c/' + rest.slice(5);
     try {
       const fwd = {};
@@ -320,7 +320,22 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
 
   // ---- Página del juego: reescritura de URL absolutas a /ppg/ ----
   app.get('/ppg/:gameId/page', async (req, res) => {
-    const gameId = req.params.gameId;
+    const gameId = String(req.params.gameId || '').replace(/[^a-z0-9-]/gi, '');
+    // ENRUTADO INTELIGENTE: solo juegos con MIRROR local entran al literal (curva madre
+    // verificada). Sin mirror, el literal aborta a mitad de carga (paquetes ausentes) →
+    // se va directo al WRAPPER probado (embed → juego upstream 100% + HUD). Nunca colgado.
+    const qsPg = new URLSearchParams(req.originalUrl.split('?')[1] || '');
+    const quiereLiteral = qsPg.get('literal') === '1';
+    const hayMirror = (() => {
+      for (const v of ['desktop', 'mobile']) {
+        if (fs.existsSync(path.join(MIRROR, 'gs2c/common/v3/games-html5/games/vs', gameId, v))) return true;
+      }
+      return false;
+    })();
+    if (!hayMirror && !quiereLiteral) {
+      try { SK_STORAGE[gameId] = Object.assign({}, SK_STORAGE[gameId], { abyssToken: String(req.query.token || ''), currency: String(req.query.currency || 'COP').toUpperCase(), ts: Date.now() }); } catch (e) {}
+      return res.redirect(302, 'embed' + (req.originalUrl.includes('?') ? '?' + req.originalUrl.split('?')[1] : ''));
+    }
     // token del hub (launch): disponible para el NETEO del bridge
     try { SK_STORAGE[gameId] = Object.assign({}, SK_STORAGE[gameId], { abyssToken: String(req.query.token || ''), currency: String(req.query.currency || 'COP').toUpperCase(), ts: Date.now() }); } catch (e) {}
     // Base RELATIVA al directorio de la página (…/ppg/<id>/page → up/gs2c/…).
