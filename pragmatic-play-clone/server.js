@@ -515,12 +515,59 @@ app.get(['/mm/:estudio/:gameId/page', '/mm/:estudio/:gameId/embed'], (req, res) 
     // Moneda: reemplazar la del fabricante (EUR) por la del jugador.
     if (/[?&]currency=[A-Za-z]{3}/.test(src)) src = src.replace(/([?&])currency=[A-Za-z]{3}/, '$1currency=' + encodeURIComponent(moneda));
     else src += (src.includes('?') ? '&' : '?') + 'currency=' + encodeURIComponent(moneda);
+    // HUD PROPIO (barra superior fina): saldo REAL del ledger Abyss con vida (polling),
+    // equivalencia del crédito y etiqueta del casino. El juego visual corre en créditos;
+    // la verdad monetaria es siempre la de Abyss.
+    const tokenQ = qEntrada.get('token') || '';
+    const BASE_RAIZ = String(req.originalUrl).startsWith('/pp/') ? '/pp' : '';
+    const convCop = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'neteo.json'), 'utf8')).copsPorCredito || 500; } catch (e) { return 500; } })();
+    const convTexto = String(convCop).replace(/[^0-9]/g, '');
+    const hud = `
+<script>(function(){
+ var base='${BASE_RAIZ}';
+ var tok='${tokenQ.replace(/[^A-Za-z0-9._-]/g,'')}';
+ var barra=document.createElement('div');
+ barra.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;height:34px;display:flex;align-items:center;gap:14px;padding:0 14px;background:linear-gradient(180deg,rgba(5,13,28,.96),rgba(5,13,28,.86));border-bottom:1px solid rgba(246,169,29,.35);font:600 13px Inter,system-ui,sans-serif;color:#e8eef8';
+ barra.innerHTML='<span style="color:#f6a91d;font-weight:800">∞ INFINITE ABYSS</span>'
+  +'<span id=rpSaldo style="margin-left:auto">Saldo…</span>'
+  +'<span style="opacity:.75">$1&nbsp;=&nbsp;$${convTexto} COP</span>';
+ document.body.appendChild(barra);
+ document.documentElement.style.setProperty('--rp-hud','34px');
+ function marco(m){document.querySelectorAll('iframe').forEach(function(f){f.style.height='calc(100% - 34px)';f.style.top='34px'});}
+ marco();
+ function pintar(d){
+   var v=Number(d.cop||0);
+   var fmt=v.toLocaleString('${lang==='en'?'en-US':'es-CO'}',{maximumFractionDigits:0});
+   document.getElementById('rpSaldo').innerHTML='<b style="color:#8fdc7a">'+d.moneda+' $'+fmt+'</b>';
+ }
+ function consultar(){
+   if(!tok){document.getElementById('rpSaldo').textContent='Modo demo';return;}
+   fetch(base+'/api/abyss/balance?token='+encodeURIComponent(tok)).then(function(r){return r.json()}).then(function(d){if(d.ok)pintar(d)}).catch(function(e){});
+ }
+ consultar(); setInterval(consultar,6000);
+})();</script>`;
     return res.type('html').send(
       '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + gameId + '</title>' +
-      '<style>html,body{margin:0;height:100%;background:#0b0e17;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head><body>' +
-      '<iframe src="' + src + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe></body></html>');
+      '<style>html,body{margin:0;height:100%;background:#0b0e17;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:calc(100% - 34px);top:34px;border:0}</style></head><body>' +
+      '<iframe src="' + src + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>' +
+      hud +
+      '</body></html>');
   }
   res.status(404).type('html').send('<body style="background:#0b0e17;color:#f6a91d;font-family:sans-serif;padding:40px">Runner sin configurar</body>');
+});
+
+// Saldo REAL del jugador (COP) para los HUD de los juegos — autenticado por token de sesión.
+app.get('/api/abyss/balance', async (req, res) => {
+  const token = String(req.query.token || req.headers['x-abyss-token'] || '').trim();
+  if (!token) return res.status(400).json({ ok: false, error: 'falta token' });
+  if (!abyss.activo()) return res.status(503).json({ ok: false, error: 'puente abyss no configurado' });
+  try {
+    const s = await abyss.saldo(token);
+    res.set('cache-control', 'no-store');
+    res.json({ ok: true, cop: Number(s.unidades) / 100, unidades: String(s.unidades), moneda: s.moneda });
+  } catch (e) {
+    res.status(502).json({ ok: false, error: String(e.message || e).slice(0, 140) });
+  }
 });
 
 // Spin dinero real: bet -> resultado (motor local) -> win. Autoritativo en servidor.

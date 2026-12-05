@@ -15,7 +15,7 @@
     "id": "vs20doghousethelatest",
     "nombre": "The Dog House Multihold",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20sweetbonanza",
@@ -27,13 +27,13 @@
     "id": "vs20sweetbonanza1000",
     "nombre": "Sweet Bonanza 1000",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20sweetbonanzaxmas",
     "nombre": "Sweet Bonanza Xmas",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20gatesofolympus",
@@ -45,13 +45,13 @@
     "id": "vs20gatesofolympus1000",
     "nombre": "Gates of Olympus 1000",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20gatesofolympussuper",
     "nombre": "Gates of Olympus Super Scatter",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20starlightprincess",
@@ -63,7 +63,7 @@
     "id": "vs20starlightprincess1000",
     "nombre": "Starlight Princess 1000",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20sugarrush",
@@ -117,7 +117,7 @@
     "id": "vs20bigbassevenbiggerbream",
     "nombre": "Bigger Bream",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20fruitparty",
@@ -147,13 +147,13 @@
     "id": "vs20wolfgoldnight",
     "nombre": "Wolf Gold Night",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20mustanggold",
     "nombre": "Mustang Gold",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20mustanggoldpowernudge",
@@ -267,7 +267,7 @@
     "id": "vs20wildwestduels",
     "nombre": "Wild West Duels",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20cowboysgold",
@@ -327,7 +327,7 @@
     "id": "vs20goldenglyphs",
     "nombre": "Golden Glyph",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20barbarossajackpot",
@@ -345,7 +345,7 @@
     "id": "vs20pixiejellypotion",
     "nombre": "Pixie Jelly Potion",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20mysticchief",
@@ -387,7 +387,7 @@
     "id": "vs20blackbull",
     "nombre": "Black Bull",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20wildriver",
@@ -405,25 +405,25 @@
     "id": "vs20spinandgoal",
     "nombre": "Spin & Goal",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20footballems",
     "nombre": "Euro Football Freeze",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20basketballlegends",
     "nombre": "Basketball Legends",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20danzingantzxcash",
     "nombre": "Peking Luck",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20pekinluck",
@@ -441,13 +441,13 @@
     "id": "vs20monarch",
     "nombre": "Monarch of the Nile",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20goldenpig",
     "nombre": "Fortune Pig",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20california",
@@ -603,7 +603,7 @@
     "id": "vs20driftersctreasure",
     "nombre": "Drifters Treasure",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20moneyminister",
@@ -615,7 +615,7 @@
     "id": "vs20bankingbrewster",
     "nombre": "Banking Brewster",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20pegasustough",
@@ -639,7 +639,7 @@
     "id": "vs20snowwilds",
     "nombre": "Snow Wilds",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20frozentropics",
@@ -651,7 +651,7 @@
     "id": "vs20icyhotels",
     "nombre": "Icy Hot",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20kathmandu",
@@ -663,7 +663,7 @@
     "id": "vs20nepaladventure",
     "nombre": "Nepal Adventure",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20everest",
@@ -693,13 +693,13 @@
     "id": "vs20horusegypt",
     "nombre": "Eye of Horus",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20horusking",
     "nombre": "Horus Eye Megaways",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20ankhofpower",
@@ -717,7 +717,7 @@
     "id": "vs20magicmadness",
     "nombre": "Magic Madness",
     "categoria": "Por Verificar",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20spellbound",
@@ -1761,7 +1761,7 @@
     "id": "vs20rg",
     "nombre": "Reel Gangsters",
     "categoria": "Slots",
-    "estado": "pendiente"
+    "estado": "no disponible (fetch failed)"
   },
   {
     "id": "vs20bison",
