@@ -117,7 +117,9 @@ async function proxyGameService({ upstreamUrl, formBody, abyssToken, gameId, pro
   //    doInit solo actualiza línea base (no mueve dinero).
   const cfgNeteo = (() => {
     try { return JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'neteo.json'), 'utf8')); }
-    catch (e) { return { activo: false, copsPorCredito: 500, minBetCOP: 200, redondeo: 50 }; }
+    // Sin config: ENCENDIDO (equivale a activo:true). El neteo solo mueve dinero si
+    // hubo apuesta/estrepo detectado y la sesión trae abyssToken — sin token no pasa nada.
+    catch (e) { return { activo: true, copsPorCredito: 500, minBetCOP: 200, redondeo: 50 }; }
   })();
   const copsPorCredito = cfgNeteo.copsPorCredito || 500;
   let copDelta = 0;

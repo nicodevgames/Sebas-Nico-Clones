@@ -51,12 +51,19 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
       SK_STORAGE[gameId] = Object.assign({}, SK_STORAGE[gameId], { abyssToken: token, currency, ts: Date.now() });
     } catch (e) {}
     res.set('cache-control', 'no-store');
+    // Con sesión del jugador: modo monitoreado (lab) — cada giro pasa por el bridge y
+    // se netea COP real. Sin token: embed directo upstream (fun). 'plain=1' = escapar
+    // del modo monitoreado (lo usa el watchdog si la sesión nunca latió).
+    const innerQs = new URLSearchParams(qsRaw);
+    if (token && !innerQs.get('plain')) innerQs.set('lab', '1');
+    if (!token) innerQs.delete('lab');
+    const innerSrc = 'embed-inner?' + innerQs.toString();
     res.type('html').send(
       '<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">' +
       '<title>' + gameId + '</title>' +
       '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:calc(100% - 56px);border:0}@media(max-width:640px){iframe{height:calc(100% - 50px)}}</style></head><body>' +
-      '<iframe id="gframe" src="embed-inner?' + qsRaw + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>' +
+      '<iframe id="gframe" src="' + innerSrc + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>' +
       hudShell(currency, token, qs.get('balance') || '0', gameId, qs.get('lab') ? 1 : 0) +
       '</body></html>');
   });
@@ -65,19 +72,22 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
   app.get('/ppg/:gameId/embed-inner', async (req, res) => {
     const gameId = String(req.params.gameId || 'vs20doghouse').replace(/[^a-z0-9-]/gi, '');
     const qs = new URLSearchParams(req.originalUrl.split('?')[1] || '');
+    // Token del hub: prioridad al query/header, si no usar el almacenado
+    // al servir /embed (el cliente del juego nunca lo envía por sí solo).
     const token = qs.get('token') || '';
     try {
       SK_STORAGE[gameId] = Object.assign({}, SK_STORAGE[gameId], { abyssToken: token, ts: Date.now() });
     } catch (e) {}
     let destino;
     const lang = qs.get('lang') || 'es';
-    // MODO LAB (?lab=1): documento interno same-origin => el bridge ve CADA
-    // gameService (neteo COP real). Producción (default): redirect directo al
-    // embed upstream (configuración probada: el juego exacto carga 100%).
-    if (!qs.get('lab')) {
+    // MODO MONITOREADO (lab): sólo para sesiones CON token del jugador — el documento
+    // interno same-origin hace que CADA gameService pase por nuestro bridge (neteo COP
+    // real con la matemática exacta del juego). Invitados y respaldos: redirect directo
+    // al embed upstream (configuración probada: el juego exacto carga 100%).
+    if (!qs.get('lab') || !token) {
       try {
-        const destinoLab = await obtenerDestino(gameId, req, { lang });
-        return res.redirect(302, destinoLab);
+        const destinoUp = await obtenerDestino(gameId, req, { lang });
+        return res.redirect(302, destinoUp);
       } catch (e) {
         return res.status(200).type('html').send('<meta http-equiv="refresh" content="6"><body style="background:#000;color:#f6a91d;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0">Abriendo ' + gameId + '…</body>');
       }
@@ -374,7 +384,7 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
             // los 12s Y 25s sigue en cero gameService (sesion offline-trabada),
             // llevamos al jugador al EMBED garantizado de la misma sesion.
             'var h12=-1;setTimeout(function(){try{fetch("./alive").then(function(r){return r.json()}).then(function(d){h12=(d&&d.hits)||0;}).catch(function(e){})}catch(e){}},12000);' +
-            'setTimeout(function(){try{fetch("./alive").then(function(r){return r.json()}).then(function(d){var h25=(d&&d.hits)||0;if(h12===0&&h25===0){location.replace("embed?"+(location.search.split("?")[1]||""));}}).catch(function(e){})}catch(e){}},25000);' +
+            'setTimeout(function(){try{fetch("./alive").then(function(r){return r.json()}).then(function(d){var h25=(d&&d.hits)||0;if(h12===0&&h25===0){var q=new URLSearchParams(location.search.split("?")[1]||"");q.delete("lab");q.set("plain","1");location.replace("embed-inner?"+q.toString());}}).catch(function(e){})}catch(e){}},25000);' +
             '});</script>';
           mgrInject = mgrInjectLocal;
         } catch (_) {}
