@@ -442,6 +442,10 @@ function coversOficiales() {
   catch (e) { return {}; }
 }
 
+// Ruby Play LITERAL (mismo método que /ppg): cliente real del juego en NUESTRO dominio,
+// HUD de saldo real y proxy de su API — la capa sobre la que corre el neteo COP.
+require('./engine/rpmm').instalarRpmm(app, { configsEstudios, segLimpio, raizDatos: __dirname });
+
 // Catálogo multi-estudio en formato Hub: /api/catalogo/multi → { total, items:[{externalId:"estudio:juego",…}] }
 app.get('/api/catalogo/multi', (req, res) => {
   const items = [];
@@ -502,6 +506,9 @@ app.get(['/mm/:estudio/:gameId/page', '/mm/:estudio/:gameId/embed'], (req, res) 
   if (destino) return res.redirect(302, destino);
   if (cfg.runner === 'iframe') {
     const qEntrada = new URLSearchParams(rawQ);
+    // CON SESIÓN (token): literal completo (cliente real same-origin + HUD + bridge).
+    // INVITADO: wrapper con iframe al launcher demo (hud simple) como hasta ahora.
+    if (qEntrada.get('token')) return res.redirect(302, '/rpmm/' + encodeURIComponent(segLimpio(req.params.gameId)) + '/page' + (rawQ ? '?' + rawQ : ''));
     const lang = qEntrada.get('lang') || 'es';
     // Moneda SIEMPRE la del jugador (COP/ARS…); los launchers demo vienen con EUR grabado.
     const moneda = (qEntrada.get('currency') || 'COP').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) || 'COP';
