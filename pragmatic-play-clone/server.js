@@ -506,9 +506,9 @@ app.get(['/mm/:estudio/:gameId/page', '/mm/:estudio/:gameId/embed'], (req, res) 
   if (destino) return res.redirect(302, destino);
   if (cfg.runner === 'iframe') {
     const qEntrada = new URLSearchParams(rawQ);
-    // CON SESIÓN (token): literal completo (cliente real same-origin + HUD + bridge).
-    // INVITADO: wrapper con iframe al launcher demo (hud simple) como hasta ahora.
-    if (qEntrada.get('token')) return res.redirect(302, '/rpmm/' + encodeURIComponent(segLimpio(req.params.gameId)) + '/page' + (rawQ ? '?' + rawQ : ''));
+    // CON SESIÓN (token): literal completo (cliente real same-origin + HUD + bridge),
+    // salvo 'plain=1' (retorno del watchdog cuando el literal no arranca).
+    if (qEntrada.get('token') && !qEntrada.get('plain')) return res.redirect(302, '/rpmm/' + encodeURIComponent(segLimpio(req.params.gameId)) + '/page' + (rawQ ? '?' + rawQ : ''));
     const lang = qEntrada.get('lang') || 'es';
     // Moneda SIEMPRE la del jugador (COP/ARS…); los launchers demo vienen con EUR grabado.
     const moneda = (qEntrada.get('currency') || 'COP').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) || 'COP';

@@ -63,7 +63,22 @@ function instalarRpmm(app, deps) {
       if (mRoot) RP_ROOTS[gameId] = mRoot[1].replace(/\/+$/, '');
       const root = RP_ROOTS[gameId] || '';
       if (root) html = html.split(root + '/').join('./').split(root).join('.');
-      html = html.replace(/<body([^>]*)>/i, (m) => m + hudHtml(token, lang, moneda, raizDatos));
+      // Watchdog: si el literal no arranca (sin canvas a los 12 s), volver al wrapper
+      // probado (launcher demo con HUD) — nadie queda en pantalla gris nunca.
+      const basePref = String(req.originalUrl).startsWith('/pp/') ? '/pp' : '';
+      const wd = `
+<script>(function(){
+ var base='${basePref}';
+ setTimeout(function(){
+  try{
+   var f=document.querySelector('iframe');
+   var vivo=false;
+   try{vivo=!!(f&&f.contentDocument&&(f.contentDocument.querySelector('canvas')||f.contentDocument.querySelector('[class*=game],[id*=game]')))}catch(e){vivo=false}
+   if(!vivo){var q=new URLSearchParams(location.search.split('?')[1]||'');q.set('plain','1');location.replace(base+'/mm/ruby-play/${gameId}/page?'+q.toString());}
+  }catch(e){}
+ },12000);
+})();</script>`;
+      html = html.replace(/<body([^>]*)>/i, (m) => m + wd + hudHtml(token, lang, moneda, raizDatos));
       res.set('cache-control', 'no-store');
       res.type('html').send(html);
     } catch (e) {
