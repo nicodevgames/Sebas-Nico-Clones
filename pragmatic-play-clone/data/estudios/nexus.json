@@ -1,0 +1,11 @@
+{
+  "slug": "nexus",
+  "nombre": "Nexus Originals",
+  "runner": "propio",
+  "activo": true,
+  "juegos": [
+    { "id": "dulces-frutas", "nombre": "Dulces Frutas", "category": "slots", "mechanic": "lines-5", "rtp": 96.1, "popularity": 640 },
+    { "id": "piratas-del-oro", "nombre": "Piratas del Oro", "category": "slots", "mechanic": "lines-5", "rtp": 96.3, "popularity": 610 },
+    { "id": "tesoro-egipcio", "nombre": "Tesoro Egipcio", "category": "slots", "mechanic": "lines-5", "rtp": 96.2, "popularity": 590 }
+  ]
+}
