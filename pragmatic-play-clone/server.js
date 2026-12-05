@@ -501,7 +501,10 @@ app.get(['/mm/:estudio/:gameId/page', '/mm/:estudio/:gameId/embed'], (req, res) 
       : null;
   if (destino) return res.redirect(302, destino);
   if (cfg.runner === 'iframe') {
-    const lang = new URLSearchParams(rawQ).get('lang') || 'es';
+    const qEntrada = new URLSearchParams(rawQ);
+    const lang = qEntrada.get('lang') || 'es';
+    // Moneda SIEMPRE la del jugador (COP/ARS…); los launchers demo vienen con EUR grabado.
+    const moneda = (qEntrada.get('currency') || 'COP').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5) || 'COP';
     // URL por juego (la canónica de Ruby Play: acf.play_demo_url) o plantilla del estudio.
     const juego = (cfg.juegos || []).find((x) => segLimpio(x.id) === gameId);
     const base = (juego && juego.demo) || cfg.template || '';
@@ -509,6 +512,9 @@ app.get(['/mm/:estudio/:gameId/page', '/mm/:estudio/:gameId/embed'], (req, res) 
     let src = String(base).replace(/\{game\}/g, encodeURIComponent(gameId)).replace(/\{lang\}/g, encodeURIComponent(lang));
     // Idioma para launchers que no lo traen en la URL.
     if (!/\{lang\}/.test(base) && !/[?&]lang=/.test(src)) src += (src.includes('?') ? '&' : '?') + 'lang=' + encodeURIComponent(lang);
+    // Moneda: reemplazar la del fabricante (EUR) por la del jugador.
+    if (/[?&]currency=[A-Za-z]{3}/.test(src)) src = src.replace(/([?&])currency=[A-Za-z]{3}/, '$1currency=' + encodeURIComponent(moneda));
+    else src += (src.includes('?') ? '&' : '?') + 'currency=' + encodeURIComponent(moneda);
     return res.type('html').send(
       '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + gameId + '</title>' +
       '<style>html,body{margin:0;height:100%;background:#0b0e17;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head><body>' +
