@@ -79,6 +79,10 @@ async function pool(items, worker, conc = 8) {
     delete j.icono;
   }
 
+  // Dedupe por id (la cosecha es concurrente: dos slugs gemelos pueden llegar dos veces).
+  const vistos = new Set();
+  for (const j of [...juegos]) if (vistos.has(j.id)) juegos.splice(juegos.indexOf(j), 1); else vistos.add(j.id);
+
   juegos.sort((a, b) => a.nombre.localeCompare(b.nombre));
   console.log('total ruby play:', juegos.length, '| con cover:', juegos.filter((j) => j.cover).length);
   for (const j of juegos.slice(0, 4)) console.log(' ', j.id, '|', j.nombre, '|', (j.cover || 'sin-icono').split('/').pop());
