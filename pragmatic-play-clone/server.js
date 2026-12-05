@@ -330,7 +330,7 @@ const COVER_BASE = process.env.COVER_BASE || 'https://infinite-abyss.com/pp';
 function urlCover(sim) { return COVER_BASE + '/caratula/' + sim + '.png'; }
 
 app.get('/caratula/:simbolo.png', async (req, res) => {
-  const sim = String(req.params.simbolo || '').replace(/[^a-z0-9-]/gi, '');
+  const sim = String(req.params.simbolo || '').replace(/[^a-z0-9_-]/gi, '');
   if (!sim) return res.status(400).end();
   const local = path.join(COVER_DIR, sim + '.png');
   const servirArchivo = () => { res.set('cache-control', 'public, max-age=86400'); res.sendFile(local); };
@@ -410,6 +410,111 @@ app.get('/api/abyss/catalogo', (req, res) => {
     });
   }
   res.json({ providerId: abyss.CFG.providerId, total: items.length, items });
+});
+
+// ══════════ MULTI-ESTUDIO: mucho más creadores, misma técnica rusa ══════════
+// Cada estudio vive en data/estudios/<slug>.json y se lanza por /mm/<slug>/<juego>/page:
+// primer frame PROPIO del casino (page/embed) → juego real adentro. Estudios soportados:
+//   runner:"pragmatic" → delega en /ppg/<juego>/page (cliente literal + bridge gs2c)
+//   runner:"propio"    → juegos del generador local (/propio/<juego>)
+//   runner:"iframe"    → plantilla genérica {template} con {game}/{lang} (nuevo upstream)
+const ESTUDIOS_DIR = path.join(__dirname, 'data', 'estudios');
+const segLimpio = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 80);
+
+function configsEstudios() {
+  const out = {};
+  try {
+    for (const f of fs.readdirSync(ESTUDIOS_DIR)) {
+      if (!f.endsWith('.json')) continue;
+      const slug = f.slice(0, -5);
+      try {
+        const cfg = JSON.parse(fs.readFileSync(path.join(ESTUDIOS_DIR, f), 'utf8'));
+        if (cfg && cfg.activo !== false) out[cfg.slug || slug] = cfg;
+      } catch (e) { /* manifest corrupto: se omite */ }
+    }
+  } catch (e) { /* sin data/estudios: solo estudios integrados */ }
+  return out;
+}
+
+/** Mapa id → URL de carátula origen (rp_/kg_ de Ruby Play y otros estudios). */
+function coversOficiales() {
+  try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'covers_oficiales.json'), 'utf8')); }
+  catch (e) { return {}; }
+}
+
+// Catálogo multi-estudio en formato Hub: /api/catalogo/multi → { total, items:[{externalId:"estudio:juego",…}] }
+app.get('/api/catalogo/multi', (req, res) => {
+  const items = [];
+  for (const [slug, cfg] of Object.entries(configsEstudios())) {
+    if (cfg.runner === 'pragmatic') {
+      // Pragmatic: la fuente de verdad es seed_catalogo (mismos títulos con carátulas propias).
+      const enPool = storage.leer('seed_catalogo', []);
+      for (const s of enPool) {
+        if (s.estado && !String(s.estado).startsWith('activo')) continue;
+        const png = path.join(COVER_DIR, s.id + '.png');
+        items.push({
+          externalId: slug + ':' + s.id,
+          studio: slug,
+          title: s.nombre,
+          category: 'slots',
+          mechanic: String(s.id).includes('megaways') ? 'megaways' : 'lines',
+          rtp: 96.5,
+          hasDemo: true,
+          ...(fs.existsSync(png) ? { images: { thumb: urlCover(s.id), banner: urlCover(s.id) } } : {}),
+        });
+      }
+    } else {
+      for (const g of (cfg.juegos || [])) {
+        // Carátula SIEMPRE por nuestro dominio: el proxy /caratula/<id>.png la descarga
+        // del origen (covers_oficiales) en el primer pedido y queda cacheada.
+        const tieneOrigen = g.cover || coversOficiales()[g.id];
+        const imagen = tieneOrigen ? urlCover(g.id) : undefined;
+        items.push({
+          externalId: slug + ':' + g.id,
+          studio: slug,
+          title: g.nombre || g.id,
+          category: g.category || 'slots',
+          ...(g.mechanic ? { mechanic: g.mechanic } : {}),
+          ...(g.rtp ? { rtp: g.rtp } : {}),
+          hasDemo: g.hasDemo !== false,
+          ...(g.popularity !== undefined ? { popularity: g.popularity } : {}),
+          ...(imagen ? { images: { thumb: imagen, banner: imagen } } : {}),
+        });
+      }
+    }
+  }
+  res.json({ total: items.length, items });
+});
+
+// Lanzamiento por estudio (igual al /ppg probado): conserva TODA la query del Hub
+// (token, playerId, currency, mode…) para que el runner monte el HUD de saldo.
+app.get(['/mm/:estudio/:gameId/page', '/mm/:estudio/:gameId/embed'], (req, res) => {
+  const slug = segLimpio(req.params.estudio);
+  const gameId = segLimpio(req.params.gameId);
+  const rawQ = req.originalUrl.split('?')[1] || '';
+  const cfg = configsEstudios()[slug];
+  if (!cfg) return res.status(404).type('html').send('<body style="background:#0b0e17;color:#f6a91d;font-family:sans-serif;padding:40px">Estudio desconocido</body>');
+  const destino = cfg.runner === 'pragmatic'
+    ? '/ppg/' + encodeURIComponent(gameId) + '/page' + (rawQ ? '?' + rawQ : '')
+    : cfg.runner === 'propio'
+      ? '/propio/' + encodeURIComponent(gameId) + (rawQ ? '?' + rawQ : '')
+      : null;
+  if (destino) return res.redirect(302, destino);
+  if (cfg.runner === 'iframe') {
+    const lang = new URLSearchParams(rawQ).get('lang') || 'es';
+    // URL por juego (la canónica de Ruby Play: acf.play_demo_url) o plantilla del estudio.
+    const juego = (cfg.juegos || []).find((x) => segLimpio(x.id) === gameId);
+    const base = (juego && juego.demo) || cfg.template || '';
+    if (!base) return res.status(404).type('html').send('<body style="background:#0b0e17;color:#f6a91d;font-family:sans-serif;padding:40px">Juego sin demo</body>');
+    let src = String(base).replace(/\{game\}/g, encodeURIComponent(gameId)).replace(/\{lang\}/g, encodeURIComponent(lang));
+    // Idioma para launchers que no lo traen en la URL.
+    if (!/\{lang\}/.test(base) && !/[?&]lang=/.test(src)) src += (src.includes('?') ? '&' : '?') + 'lang=' + encodeURIComponent(lang);
+    return res.type('html').send(
+      '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + gameId + '</title>' +
+      '<style>html,body{margin:0;height:100%;background:#0b0e17;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head><body>' +
+      '<iframe src="' + src + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe></body></html>');
+  }
+  res.status(404).type('html').send('<body style="background:#0b0e17;color:#f6a91d;font-family:sans-serif;padding:40px">Runner sin configurar</body>');
 });
 
 // Spin dinero real: bet -> resultado (motor local) -> win. Autoritativo en servidor.
