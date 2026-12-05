@@ -16,6 +16,20 @@ const UPSTREAM = 'https://demogamesfree.pragmaticplay.net';
 function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) {
   const H = hooks || {};
 
+  /** Pastilla de saldo real: polling relativo al prefijo (/pp) sin chrome adicional. */
+  function hudScript(token, lang) {
+    return `<script>(function(){
+ var tok='${String(token || '').replace(/[^A-Za-z0-9._-]/g, '')}';
+ var base=location.pathname.split('/').slice(0,-3).join('/');
+ function pintar(d){var e=document.getElementById('chipSaldo');if(!e)return;var v=Number(d.cop||0);e.innerHTML='<b style="color:#8fdc7a">'+d.moneda+' $'+v.toLocaleString(${lang === 'en' ? "'en-US'" : "'es-CO'"},{maximumFractionDigits:0})+'</b>';}
+ function consultar(){
+   if(!tok){var e=document.getElementById('chipSaldo');if(e)e.textContent='Demo';return;}
+   fetch(base+'/api/abyss/balance?token='+encodeURIComponent(tok)).then(function(r){return r.json()}).then(function(d){if(d.ok)pintar(d)}).catch(function(e){});
+ }
+ consultar(); setInterval(consultar,6000);
+})();</script>`;
+  }
+
   // Almacenamiento del sessionKey por juego (alimenta al wallet bridge).
   // Debe declararse ANTES del handler bridge que lo consulta.
   const SK_STORAGE = {};
@@ -58,13 +72,18 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
     if (token && !innerQs.get('plain')) innerQs.set('lab', '1');
     if (!token) innerQs.delete('lab');
     const innerSrc = 'embed-inner?' + innerQs.toString();
+    // Pantalla NATIVA: el juego ocupa el 100% (nada por fuera). El saldo real de Abyss
+    // vive en una pastilla discreta abajo-izquierda (se oculta con clic) — sin ella no
+    // hay chrome extra: parece el juego original.
+    res.set('cache-control', 'no-store');
     res.type('html').send(
       '<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1">' +
       '<title>' + gameId + '</title>' +
-      '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:calc(100% - 56px);border:0}@media(max-width:640px){iframe{height:calc(100% - 50px)}}</style></head><body>' +
+      '<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head><body>' +
       '<iframe id="gframe" src="' + innerSrc + '" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>' +
-      hudShell(currency, token, qs.get('balance') || '0', gameId, qs.get('lab') ? 1 : 0) +
+      '<div id="chipSaldo" style="position:fixed;left:8px;bottom:8px;z-index:9999;background:rgba(5,13,28,.82);border:1px solid rgba(246,169,29,.4);border-radius:14px;padding:3px 10px;font:600 12px Inter,system-ui,sans-serif;color:#e8eef8;cursor:pointer;opacity:.85" onclick="this.style.opacity=this.style.opacity===\'1\'?\'0.25\':\'1\'">' + currency + ' $…</div>' +
+      hudScript(token, lang) +
       '</body></html>');
   });
 
@@ -318,26 +337,15 @@ function literalRoutes(app, abyss, obtenerDestino, priorizar, sesionRef, hooks) 
     } catch(e) { res.status(502).end(); }
   });
 
-  // ---- Página del juego: reescritura de URL absolutas a /ppg/ ----
+  // ---- Página del juego: SIEMPRE el wrapper probado (embed → juego oficial + HUD) ----
+  // El literal es experimento interno: solo entra si se pide explícito (?literal=1).
   app.get('/ppg/:gameId/page', async (req, res) => {
     const gameId = String(req.params.gameId || '').replace(/[^a-z0-9-]/gi, '');
-    // ENRUTADO INTELIGENTE: solo juegos con MIRROR local entran al literal (curva madre
-    // verificada). Sin mirror, el literal aborta a mitad de carga (paquetes ausentes) →
-    // se va directo al WRAPPER probado (embed → juego upstream 100% + HUD). Nunca colgado.
+    try { SK_STORAGE[gameId] = Object.assign({}, SK_STORAGE[gameId], { abyssToken: String(req.query.token || ''), currency: String(req.query.currency || 'COP').toUpperCase(), ts: Date.now() }); } catch (e) {}
     const qsPg = new URLSearchParams(req.originalUrl.split('?')[1] || '');
-    const quiereLiteral = qsPg.get('literal') === '1';
-    const hayMirror = (() => {
-      for (const v of ['desktop', 'mobile']) {
-        if (fs.existsSync(path.join(MIRROR, 'gs2c/common/v3/games-html5/games/vs', gameId, v))) return true;
-      }
-      return false;
-    })();
-    if (!hayMirror && !quiereLiteral) {
-      try { SK_STORAGE[gameId] = Object.assign({}, SK_STORAGE[gameId], { abyssToken: String(req.query.token || ''), currency: String(req.query.currency || 'COP').toUpperCase(), ts: Date.now() }); } catch (e) {}
+    if (qsPg.get('literal') !== '1') {
       return res.redirect(302, 'embed' + (req.originalUrl.includes('?') ? '?' + req.originalUrl.split('?')[1] : ''));
     }
-    // token del hub (launch): disponible para el NETEO del bridge
-    try { SK_STORAGE[gameId] = Object.assign({}, SK_STORAGE[gameId], { abyssToken: String(req.query.token || ''), currency: String(req.query.currency || 'COP').toUpperCase(), ts: Date.now() }); } catch (e) {}
     // Base RELATIVA al directorio de la página (…/ppg/<id>/page → up/gs2c/…).
     // Funciona con cualquier prefijo de montaje (/pp, /, /juegos) sin conocerlo.
     const B = 'up';
